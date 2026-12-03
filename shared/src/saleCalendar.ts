@@ -12,8 +12,7 @@ export function getSaleEvents(year: number): SaleEvent[] {
   for (let m = 1; m <= 12; m++) {
     events.push({ date: iso(year, m, m), name: `Sale ${m}.${m}`, kind: 'double-day' });
     events.push({ date: iso(year, m, 15), name: `Ngày lương 15/${m}`, kind: 'payday' });
-    const last = new Date(Date.UTC(year, m, 0)).getUTCDate();
-    events.push({ date: iso(year, m, last), name: `Ngày lương ${last}/${m}`, kind: 'payday' });
+    events.push({ date: iso(year, m, 25), name: `Ngày lương 25/${m}`, kind: 'payday' });
   }
   // Black Friday: thứ Sáu sau thứ Năm thứ 4 của tháng 11
   const dow1 = new Date(Date.UTC(year, 10, 1)).getUTCDay();

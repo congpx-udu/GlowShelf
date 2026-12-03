@@ -11,6 +11,10 @@ describe('sale calendar', () => {
     expect(e2026.filter((e) => e.kind === 'payday')).toHaveLength(24);
     expect(e2026).toContainEqual(expect.objectContaining({ date: '2026-12-15', name: 'Ngày lương 15/12' }));
   });
+  it('payday is the 15th and 25th', () => {
+    expect(e2026).toContainEqual(expect.objectContaining({ date: '2026-12-25', kind: 'payday', name: 'Ngày lương 25/12' }));
+    expect(e2026.find((e) => e.date === '2026-12-31' && e.kind === 'payday')).toBeUndefined();
+  });
   it('is sorted by date', () => {
     const d = e2026.map((e) => e.date);
     expect(d).toEqual([...d].sort());
