@@ -26,10 +26,10 @@ React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanSt
 
 ```
 shared/            Zod schemas, enums, parser URL, tiện ích giá & lịch sale (dùng chung)
-server/            API Hono + Mongoose (sẽ bổ sung ở Task 3-5)
+server/            API Hono + Mongoose: app, db, models, auth/session, routes (auth xong; products/links ở Task 4-5)
 web/               Vite React app (sẽ bổ sung ở Task 6-8)
 worker/            Bot giá + luật thông báo (sẽ bổ sung ở Task 9)
-api/               Điểm vào Vercel Functions (sẽ bổ sung ở Task 3)
+api/               Điểm vào Vercel Functions: `api/[...route].ts` (Hono qua `getRequestListener`)
 e2e/               Playwright specs (sẽ bổ sung ở Task 10)
 design-system/     Design system sinh bởi skill ui-ux-pro-max (MASTER.md, tokens.css)
 .claude/skills/    Skill ui-ux-pro-max
@@ -55,7 +55,7 @@ Lệnh hiện có:
 | `npm run typecheck` | `tsc -b` toàn bộ workspace |
 | `npm test` | `vitest run` |
 
-Lệnh `dev` (web + API) và `worker`: sẽ bổ sung ở Task 3, 6, 9.
+Test server: `npx vitest run server` (mongodb-memory-server, lần đầu tải mongod ~100MB). Lệnh `dev` (web + API) và `worker`: sẽ bổ sung ở Task 6, 9.
 
 ## Biến môi trường
 
@@ -102,7 +102,7 @@ Không commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpow
 ## Kiểm thử
 
 - `npm run typecheck` và `npm test` (hiện có). Test của `shared`: `enums`, `parseUrl`, `price`, `saleCalendar` (`shared/src/*.test.ts`).
-- Test server (mongodb-memory-server): sẽ bổ sung ở Task 3-5.
+- Test server: `server/src/routes/auth.test.ts` (mongodb-memory-server, cần `JWT_SECRET` do vitest config đặt sẵn); route products/links bổ sung ở Task 4-5.
 - Test worker + `npm run worker -- --dry-run`: sẽ bổ sung ở Task 9.
 - Playwright e2e (iPhone, iPad, desktop) và Lighthouse: sẽ bổ sung ở Task 10.
 

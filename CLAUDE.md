@@ -9,9 +9,10 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | `npm install` | Cài dependencies cho mọi workspace |
 | `npm run typecheck` | `tsc -b` |
 | `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`) |
-| `npm run dev`, `npm run worker` | Sẽ bổ sung ở Task 3, 6, 9 |
+| `npx vitest run server` | Chỉ test server (mongodb-memory-server; cần mạng lần đầu để tải mongod) |
+| `npm run dev`, `npm run worker` | Sẽ bổ sung ở Task 6, 9 |
 
-Workspaces hiện có: `shared`. Các task sau thêm `server`, `web`, `worker` vào `workspaces` trong `package.json` khi thư mục của chúng được tạo (npm báo lỗi nếu liệt kê workspace chưa tồn tại), đồng thời thêm project tương ứng vào `vitest.config.ts` và `references` vào `tsconfig.json`.
+Workspaces hiện có: `shared`, `server`. Các task sau thêm `web`, `worker` vào `workspaces` trong `package.json` khi thư mục của chúng được tạo (npm báo lỗi nếu liệt kê workspace chưa tồn tại), đồng thời thêm project tương ứng vào `vitest.config.ts` và `references` vào `tsconfig.json`.
 
 ## Quy ước code
 
@@ -78,3 +79,9 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - Màu/font/spacing chỉ lấy từ token CSS (`web/src/styles/tokens.css`, sinh từ `design-system/glowshelf/tokens.css`); không viết hex thô trong component.
 - Design system: hồng `#EC4899` / tím `#8B5CF6` trên nền `#FDF2F8`, chữ `#831843`, font Playfair Display (heading) + Inter (body). Chi tiết ở `design-system/glowshelf/MASTER.md`.
 - Chạy script skill từ gốc repo: `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "<query>" ...`.
+
+## Server (Task 3)
+- `createApp(deps?)` ở `server/src/app.ts`; mọi route dưới `/api`; ZodError → 400 `{error:'validation',issues}`, lỗi khác → 500 `{error:'internal'}`.
+- Env dùng: `MONGODB_URI` (`connectDb()` cache trên `globalThis`), `JWT_SECRET` (thiếu thì ném lỗi khi ký/xác minh). Cookie session `gs_session` do `server/src/auth/session.ts`; route cần đăng nhập dùng middleware `requireUser` (đặt `c.var.userId`).
+- Models ở `server/src/models/` (7 model; `SaleEvent` chỉ lưu sự kiện người dùng thêm). Test helper: `server/src/test/helpers.ts` (`startMemoryDb`, `registerAndLogin`).
+- Vercel: `api/[...route].ts` dùng `getRequestListener` của `@hono/node-server` (v2 không còn `@hono/node-server/vercel`).

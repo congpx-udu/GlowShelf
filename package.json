@@ -5,7 +5,8 @@
   "description": "GlowShelf - Tủ mỹ phẩm & săn sale cho người thương",
   "type": "module",
   "workspaces": [
-    "shared"
+    "shared",
+    "server"
   ],
   "scripts": {
     "test": "vitest run --passWithNoTests",
