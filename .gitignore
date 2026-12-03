@@ -1,2 +1,9 @@
 .superpowers/
 node_modules/
+dist/
+*.tsbuildinfo
+.env*
+!.env.example
+.vercel/
+playwright-report/
+test-results/
