@@ -5,14 +5,8 @@ import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Field } from '../components/Field';
 import { SALE_KIND_LABELS } from '../lib/labels';
 import { useAddCalendarEvent, useCalendar, useDeleteCalendarEvent } from '../lib/queries';
-import { daysUntil, formatDateVi, todayVn } from '../lib/sale';
+import { countdown, daysUntil, formatDateVi, todayVn } from '../lib/sale';
 import type { CalendarEventDTO } from '../lib/types';
-
-function countdown(days: number): string {
-  if (days <= 0) return 'Hôm nay';
-  if (days === 1) return 'Ngày mai';
-  return `Còn ${days} ngày`;
-}
 
 function AddEventForm() {
   const add = useAddCalendarEvent();

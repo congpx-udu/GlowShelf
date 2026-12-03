@@ -77,6 +77,25 @@
   }
 }
 
+/* Quầng sáng pastel sau hero: khớp gradient nền vẽ trong cảnh 3D (three/HeroScene.tsx) để chuyển fallback -> 3D liền mạch. */
+@layer components {
+  .hero-glow {
+    background-color: var(--color-background);
+    background-image:
+      radial-gradient(58% 58% at 76% 66%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent),
+      radial-gradient(67% 67% at 31% 37%, color-mix(in srgb, var(--color-secondary) 85%, transparent), transparent);
+  }
+  /* Mờ 4 cạnh khung hero (cả fallback lẫn canvas 3D) để quầng sáng hoà vào nền trang, không lộ mép hình vuông. */
+  .edge-fade {
+    --edge-fade: linear-gradient(to right, transparent, black 7%, black 93%, transparent),
+      linear-gradient(to bottom, transparent, black 7%, black 93%, transparent);
+    mask-image: var(--edge-fade);
+    mask-composite: intersect;
+    -webkit-mask-image: var(--edge-fade);
+    -webkit-mask-composite: source-in;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
