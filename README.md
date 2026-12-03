@@ -38,7 +38,7 @@ React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanSt
 ```
 shared/            Zod schemas, enums, parser URL, tiện ích giá & lịch sale (dùng chung)
 server/            API Hono + Mongoose: app, db, models, auth/session, routes (auth, products, links)
-web/               Vite + React + Tailwind v4: `src/lib` (api, queries), `src/components`, `src/pages`, `src/styles` (tokens). Trang Tủ đồ/Chi tiết/Lịch/Cài đặt bổ sung ở Task 7-8
+web/               Vite + React + Tailwind v4: `src/lib` (api, queries), `src/components`, `src/pages`, `src/styles` (tokens). Trang: Tủ đồ (`/tu-do`), Thêm/Sửa 3 bước (`/them`, `/sp/:id/sua`), Chi tiết + biểu đồ giá (`/sp/:id`), Lịch sale (`/lich-sale`), Cài đặt (`/cai-dat`); service worker `src/sw.ts` (PWA, Web Push); icon PWA sinh bằng `npm run gen:icons -w web`
 worker/            Bot giá + luật thông báo (sẽ bổ sung ở Task 9)
 api/               Điểm vào Vercel Functions: `api/[...route].ts` (Hono qua `getRequestListener`)
 e2e/               Playwright specs (sẽ bổ sung ở Task 10)
@@ -90,7 +90,7 @@ curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook"   -d "url=$APP
 
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push |
 | `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET` | Shopee Affiliate Open API |
-| `VITE_VAPID_PUBLIC_KEY` | Khóa công khai VAPID cho web |
+| `VITE_VAPID_PUBLIC_KEY` | Khóa công khai VAPID cho web (cùng giá trị `VAPID_PUBLIC_KEY`); thiếu thì nút bật thông báo đẩy báo "chưa hỗ trợ". Web Push chỉ chạy trên HTTPS (hoặc localhost); iOS cần "Thêm vào màn hình chính" trước |
 
 ## Quy trình nhánh & push git
 

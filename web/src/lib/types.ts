@@ -10,7 +10,17 @@ export type LinkDTO = {
   trackStatus: TrackStatus;
   targetPrice?: number;
   alertOnAnyDrop: boolean;
+  shopId?: string;
+  itemId?: string;
+  tiktokProductId?: string;
+  tracking: boolean;
+  manualPrice?: number;
   lastPrice?: number;
+  lowestPrice?: number;
+  lastCheckedAt?: string;
+  /** Chưa có trên API hiện tại; nếu server bổ sung thì badge sale hiện được phần trăm. */
+  originalPrice?: number;
+  discountPct?: number;
 };
 
 export type ProductDTO = {
