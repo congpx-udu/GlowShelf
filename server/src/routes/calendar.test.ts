@@ -57,6 +57,48 @@ describe('calendar routes', () => {
     expect((await call(a, 'DELETE', `/api/calendar/${ev.event.id}`)).status).toBe(404);
   });
 
+  it('range query returns past built-in events, custom events and product expiry dates (inclusive)', async () => {
+    const a = await registerAndLogin(app);
+    const b = await registerAndLogin(app);
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-03T10:00:00+07:00'));
+    await call(a, 'POST', '/api/calendar', { date: '2026-11-30', name: 'Cuối tháng' });
+    await call(b, 'POST', '/api/calendar', { date: '2026-11-20', name: 'Của người khác' });
+    const made = await jsonOf(await call(a, 'POST', '/api/products', { name: 'Kem chống nắng', category: 'skincare', status: 'dang-dung', expiryAt: '2026-11-11' }));
+    await call(a, 'POST', '/api/products', { name: 'Ngoài khoảng', category: 'skincare', status: 'dang-dung', expiryAt: '2027-01-05' });
+    await call(b, 'POST', '/api/products', { name: 'Của B', category: 'skincare', status: 'dang-dung', expiryAt: '2026-11-12' });
+
+    const res = await jsonOf(await call(a, 'GET', '/api/calendar?from=2026-11-01&to=2026-11-30'));
+    const dates = res.events.map((e: { date: string }) => e.date);
+    expect(dates).toEqual([...dates].sort());
+    expect(dates[0]).toBe('2026-11-11');
+    expect(dates.at(-1)).toBe('2026-11-30');
+    expect(res.events.find((e: { kind: string }) => e.kind === 'black-friday').date).toBe('2026-11-27');
+    const expiry = res.events.filter((e: { kind: string }) => e.kind === 'expiry');
+    expect(expiry).toEqual([{ date: '2026-11-11', name: 'Kem chống nắng', kind: 'expiry', productId: made.product._id }]);
+    const custom = res.events.filter((e: { custom?: boolean }) => e.custom);
+    expect(custom.map((e: { name: string }) => e.name)).toEqual(['Cuối tháng']);
+  });
+
+  it('range query spans years and accepts ISO datetime expiry strings', async () => {
+    const a = await registerAndLogin(app);
+    await call(a, 'POST', '/api/products', { name: 'Serum', category: 'skincare', status: 'dang-dung', expiryAt: '2027-01-02T00:00:00.000Z' });
+    const res = await jsonOf(await call(a, 'GET', '/api/calendar?from=2026-12-28&to=2027-01-03'));
+    expect(res.events.map((e: { date: string; kind: string }) => `${e.date}:${e.kind}`)).toEqual(['2027-01-01:double-day', '2027-01-02:expiry']);
+  });
+
+  it('validates the range: both bounds, real dates, order, max 62 days', async () => {
+    const a = await registerAndLogin(app);
+    const get = async (qs: string) => (await call(a, 'GET', `/api/calendar?${qs}`)).status;
+    expect(await get('from=2026-12-01')).toBe(400);
+    expect(await get('to=2026-12-01')).toBe(400);
+    expect(await get('from=2026-02-30&to=2026-03-02')).toBe(400);
+    expect(await get('from=2026-12-10&to=2026-12-01')).toBe(400);
+    expect(await get('from=2026-01-01&to=2026-03-04')).toBe(400); // 63 ngày
+    expect(await get('from=2026-01-01&to=2026-03-03')).toBe(200); // 62 ngày
+    expect(await get('from=2026-12-01&to=2026-12-01')).toBe(200);
+  });
+
   it('requires login', async () => {
     expect((await app.request('/api/calendar')).status).toBe(401);
   });
