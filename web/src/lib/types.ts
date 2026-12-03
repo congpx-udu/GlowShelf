@@ -42,8 +42,11 @@ export type ProductDTO = {
 
 export type ProductFilters = { status?: ProductStatus; category?: Category; q?: string };
 export type PricePoint = { t: string; price: number };
-/** Sự kiện lịch sale: built-in (không có id) hoặc do người dùng thêm (custom, có id). */
-export type CalendarEventDTO = { date: string; name: string; kind?: string; custom?: boolean; id?: string };
+/**
+ * Sự kiện lịch: built-in (không có id), do người dùng thêm (custom, có id),
+ * hoặc ngày hết hạn sản phẩm (kind 'expiry', có productId; chỉ trả khi gọi theo khoảng from/to).
+ */
+export type CalendarEventDTO = { date: string; name: string; kind?: string; custom?: boolean; id?: string; productId?: string };
 export type SettingsDTO = {
   dropThresholdPct: number;
   quietStart: string;
