@@ -56,7 +56,7 @@ input 3.47 trên card; ring 8.73 trên card.
 - **Heading Font:** Cormorant Garamond (500/600, nghiêng cho chữ nhấn) — luôn `lining-nums` (số kiểu cổ trông như chữ "IO")
 - **Body Font:** Manrope (400–700)
 - **Mood:** sang, biên tập, boutique, dịu mắt buổi tối
-- **Google Fonts:** `https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=Manrope:wght@400;500;600;700&display=swap` (cả hai có subset tiếng Việt)
+- **Nạp font:** tự host bằng `@fontsource/cormorant-garamond` (500, 600, italic 500/600) + `@fontsource/manrope` (400–700), chỉ subset latin, latin-ext, vietnamese (`web/src/styles/fonts.css`); không dùng Google Fonts CDN (CSS chặn render, Lighthouse mobile). Font dự phòng đã chỉnh số đo `"Cormorant Garamond Fallback"` (Times New Roman) và `"Manrope Fallback"` (Arial) để swap không gây CLS.
 
 ### Logo
 

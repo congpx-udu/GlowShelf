@@ -17,7 +17,11 @@ export default defineConfig({
       registerType: 'autoUpdate',
       injectRegister: 'auto',
       // Chunk three.js (~245 kB gzip) không precache: chỉ máy dựng được 3D mới tải; offline thì hero dùng ảnh tĩnh.
-      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,ico}'], globIgnores: ['**/three-*.js'] },
+      // Font tự host: chỉ precache woff2 latin/latin-ext/vietnamese (bỏ bản .woff dự phòng cho trình duyệt cũ).
+      injectManifest: {
+        globPatterns: ['**/*.{js,css,html,png,svg,ico}', '**/*-{latin,latin-ext,vietnamese}-*.woff2'],
+        globIgnores: ['**/three-*.js'],
+      },
       devOptions: { enabled: false },
       manifest: {
         name: 'GlowShelf',

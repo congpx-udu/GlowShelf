@@ -28,6 +28,8 @@
     "workbox-precaching": "^7.4.1"
   },
   "dependencies": {
+    "@fontsource/cormorant-garamond": "^5.3.0",
+    "@fontsource/manrope": "^5.3.0",
     "@glowshelf/shared": "^0.1.0",
     "@hookform/resolvers": "^7.0.10",
     "@react-three/drei": "^10.7.9",

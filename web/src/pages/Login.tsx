@@ -4,10 +4,14 @@ import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { loginSchema, type LoginInput } from '@glowshelf/shared';
 import { CircleAlert } from 'lucide-react';
 import { Button } from '../components/Button';
-import { Field } from '../components/Field';
+import { Field, PasswordField } from '../components/Field';
 import { AuthLayout, safeNext } from '../components/AuthLayout';
 import { ApiError } from '../lib/api';
 import { useLogin, useMe } from '../lib/queries';
+import { setupZodVi } from '../lib/zodVi';
+
+// Thông báo validate tiếng Việt: gọi ở mọi trang có form (zod nằm trong chunk lazy, không ở bundle chính).
+setupZodVi();
 
 export default function Login() {
   const [params] = useSearchParams();
@@ -51,9 +55,8 @@ export default function Login() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <Field
+        <PasswordField
           label="Mật khẩu"
-          type="password"
           autoComplete="current-password"
           error={errors.password?.message}
           {...register('password')}

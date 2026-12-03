@@ -36,6 +36,6 @@
   --color-thumb-from: #2B1F31;
   --color-thumb-to: #1C1520;
   --color-overlay: rgb(8 5 10 / 0.72);
-  --font-heading: "Cormorant Garamond", "Times New Roman", serif;
-  --font-body: Manrope, system-ui, sans-serif;
+  --font-heading: "Cormorant Garamond", "Cormorant Garamond Fallback", "Times New Roman", serif;
+  --font-body: Manrope, "Manrope Fallback", system-ui, sans-serif;
 }

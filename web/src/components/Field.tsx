@@ -1,11 +1,13 @@
-import type { InputHTMLAttributes, Ref } from 'react';
-import { CircleAlert } from 'lucide-react';
+import { useState, type InputHTMLAttributes, type ReactNode, type Ref } from 'react';
+import { CircleAlert, Eye, EyeOff } from 'lucide-react';
 
 type Props = InputHTMLAttributes<HTMLInputElement> & {
   label: string;
   hint?: string;
   error?: string;
   ref?: Ref<HTMLInputElement>;
+  /** Nút nằm trong ô, sát mép phải (vd. hiện/ẩn mật khẩu). Ô nhập chừa chỗ bên phải cho nó. */
+  trailing?: ReactNode;
 };
 
 /** Class ô nhập dùng chung (input, select, textarea): nền chìm, viền --color-input (>= 3:1), bo 12px. */
@@ -23,7 +25,7 @@ export function FieldError({ id, children }: { id: string; children: string }) {
 }
 
 /** Ô nhập có nhãn hiển thị; lỗi hiện ngay dưới ô, gắn aria-describedby. */
-export function Field({ label, hint, error, id, className = '', ref, ...rest }: Props) {
+export function Field({ label, hint, error, id, className = '', ref, trailing, ...rest }: Props) {
   const inputId = id ?? `field-${rest.name}`;
   const errorId = `${inputId}-error`;
   const hintId = `${inputId}-hint`;
@@ -33,14 +35,17 @@ export function Field({ label, hint, error, id, className = '', ref, ...rest }: 
       <label htmlFor={inputId} className="text-sm font-semibold text-foreground">
         {label}
       </label>
-      <input
-        {...rest}
-        id={inputId}
-        ref={ref}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy}
-        className={`min-h-touch ${controlClass} ${error ? 'border-destructive-strong' : 'border-input'} ${className}`}
-      />
+      <div className="relative">
+        <input
+          {...rest}
+          id={inputId}
+          ref={ref}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={describedBy}
+          className={`min-h-touch ${controlClass} ${error ? 'border-destructive-strong' : 'border-input'} ${trailing ? 'pr-12' : ''} ${className}`}
+        />
+        {trailing && <div className="absolute inset-y-0 right-0 flex items-center">{trailing}</div>}
+      </div>
       {hint && !error && (
         <p id={hintId} className="m-0 text-sm text-muted-foreground">
           {hint}
@@ -48,5 +53,27 @@ export function Field({ label, hint, error, id, className = '', ref, ...rest }: 
       )}
       {error && <FieldError id={errorId}>{error}</FieldError>}
     </div>
+  );
+}
+
+/** Ô mật khẩu có nút hiện/ẩn (dán và trình quản lý mật khẩu vẫn dùng được). */
+export function PasswordField(props: Omit<Props, 'type' | 'trailing'>) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <Field
+      {...props}
+      type={visible ? 'text' : 'password'}
+      trailing={
+        <button
+          type="button"
+          aria-label="Hiện mật khẩu"
+          aria-pressed={visible}
+          onClick={() => setVisible((v) => !v)}
+          className="flex size-touch items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:text-foreground"
+        >
+          {visible ? <EyeOff aria-hidden="true" className="size-5" /> : <Eye aria-hidden="true" className="size-5" />}
+        </button>
+      }
+    />
   );
 }

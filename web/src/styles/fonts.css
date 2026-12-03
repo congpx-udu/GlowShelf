@@ -1,0 +1,71 @@
+/*
+ * Font tự host (@fontsource, cùng origin): không còn CSS chặn render từ fonts.googleapis.com + 2 lần kết nối ngoài
+ * (Lighthouse mobile: FCP/LCP). Chỉ nạp subset latin, latin-ext, vietnamese và đúng các weight dùng trong design system.
+ */
+@import '@fontsource/cormorant-garamond/latin-500.css';
+@import '@fontsource/cormorant-garamond/latin-ext-500.css';
+@import '@fontsource/cormorant-garamond/vietnamese-500.css';
+@import '@fontsource/cormorant-garamond/latin-600.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600.css';
+@import '@fontsource/cormorant-garamond/vietnamese-600.css';
+@import '@fontsource/cormorant-garamond/latin-500-italic.css';
+@import '@fontsource/cormorant-garamond/latin-ext-500-italic.css';
+@import '@fontsource/cormorant-garamond/vietnamese-500-italic.css';
+@import '@fontsource/cormorant-garamond/latin-600-italic.css';
+@import '@fontsource/cormorant-garamond/latin-ext-600-italic.css';
+@import '@fontsource/cormorant-garamond/vietnamese-600-italic.css';
+@import '@fontsource/manrope/latin-400.css';
+@import '@fontsource/manrope/latin-ext-400.css';
+@import '@fontsource/manrope/vietnamese-400.css';
+@import '@fontsource/manrope/latin-500.css';
+@import '@fontsource/manrope/latin-ext-500.css';
+@import '@fontsource/manrope/vietnamese-500.css';
+@import '@fontsource/manrope/latin-600.css';
+@import '@fontsource/manrope/latin-ext-600.css';
+@import '@fontsource/manrope/vietnamese-600.css';
+@import '@fontsource/manrope/latin-700.css';
+@import '@fontsource/manrope/latin-ext-700.css';
+@import '@fontsource/manrope/vietnamese-700.css';
+
+/*
+ * Font dự phòng đã chỉnh số đo (size-adjust/ascent/descent) cho khớp font web, đo bằng canvas trên câu tiếng Việt
+ * (Cormorant Garamond vs Times New Roman, Manrope vs Arial; regular cho weight <= 500, bold cho 600-700). Trong lúc font
+ * web đang tải, chữ chiếm gần đúng chỗ -> khi swap không đổi chỗ xuống dòng, không đẩy hero/lưới card (CLS).
+ * Máy không có Times New Roman/Arial thì local() bỏ qua, dùng font kế tiếp trong --font-heading/--font-body.
+ */
+@font-face {
+  font-family: 'Cormorant Garamond Fallback';
+  font-weight: 100 550;
+  src: local('Times New Roman'), local('TimesNewRomanPSMT');
+  size-adjust: 96.1%;
+  ascent-override: 95.7%;
+  descent-override: 30.2%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Cormorant Garamond Fallback';
+  font-weight: 551 900;
+  src: local('Times New Roman Bold'), local('TimesNewRomanPS-BoldMT');
+  size-adjust: 91.4%;
+  ascent-override: 100.7%;
+  descent-override: 31.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Manrope Fallback';
+  font-weight: 100 550;
+  src: local('Arial'), local('ArialMT');
+  size-adjust: 101%;
+  ascent-override: 106%;
+  descent-override: 29.7%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: 'Manrope Fallback';
+  font-weight: 551 900;
+  src: local('Arial Bold'), local('Arial-BoldMT');
+  size-adjust: 98%;
+  ascent-override: 109.2%;
+  descent-override: 30.6%;
+  line-gap-override: 0%;
+}

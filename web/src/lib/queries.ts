@@ -13,6 +13,14 @@ import type {
 
 export const meKey = ['me'] as const;
 
+/**
+ * Người dùng vừa tự bấm "Đăng xuất" (khác với hết phiên/401): RequireAuth đưa về Landing `/` thay vì `/login?next=`.
+ * Không gọi navigate('/') trong useLogout được: BrowserRouter điều hướng trong startTransition, còn `me = null`
+ * render đồng bộ nên RequireAuth luôn chạy trước. Đặt lại false khi có user (đăng nhập, đăng ký, /me).
+ */
+let userLoggedOut = false;
+export const didUserLogOut = () => userLoggedOut;
+
 const isSessionExpired = (err: unknown) => err instanceof ApiError && err.status === 401;
 
 /** 401 ở bất kỳ query/mutation nào (trừ query me) = hết phiên: đặt me = null để RequireAuth chuyển về /login. */
@@ -41,7 +49,9 @@ export function useMe() {
     queryKey: meKey,
     queryFn: async (): Promise<User | null> => {
       try {
-        return (await api<{ user: User }>('/api/auth/me')).user;
+        const { user } = await api<{ user: User }>('/api/auth/me');
+        userLoggedOut = false;
+        return user;
       } catch (e) {
         if (e instanceof ApiError && e.status === 401) return null;
         throw e;
@@ -55,7 +65,10 @@ export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: LoginInput) => api<{ user: User }>('/api/auth/login', { method: 'POST', json: input }),
-    onSuccess: ({ user }) => qc.setQueryData(meKey, user),
+    onSuccess: ({ user }) => {
+      userLoggedOut = false;
+      qc.setQueryData(meKey, user);
+    },
   });
 }
 
@@ -63,7 +76,10 @@ export function useRegister() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: RegisterInput) => api<{ user: User }>('/api/auth/register', { method: 'POST', json: input }),
-    onSuccess: ({ user }) => qc.setQueryData(meKey, user),
+    onSuccess: ({ user }) => {
+      userLoggedOut = false;
+      qc.setQueryData(meKey, user);
+    },
   });
 }
 
@@ -72,6 +88,7 @@ export function useLogout() {
   return useMutation({
     mutationFn: () => api<void>('/api/auth/logout', { method: 'POST' }),
     onSuccess: () => {
+      userLoggedOut = true;
       qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
       qc.setQueryData(meKey, null);
     },

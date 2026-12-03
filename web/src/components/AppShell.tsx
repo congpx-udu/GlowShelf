@@ -1,4 +1,4 @@
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { Loader2, LogOut } from 'lucide-react';
@@ -41,16 +41,36 @@ export function AppShell() {
   const isDesktop = useMediaQuery(DESKTOP_QUERY);
   const reduce = useReducedMotion();
   const { pathname } = useLocation();
+  const mainRef = useRef<HTMLElement>(null);
+  const firstPath = useRef(pathname);
+
+  // Đổi trang: đưa focus về vùng nội dung chính (trình đọc màn hình đọc trang mới, Tab tiếp từ nội dung chứ không từ
+  // nav). Bỏ qua lần tải đầu, và không giành focus nếu trang mới đã tự focus một phần tử bên trong main.
+  useEffect(() => {
+    if (pathname === firstPath.current) return;
+    firstPath.current = '';
+    const main = mainRef.current;
+    if (main && !main.contains(document.activeElement)) main.focus({ preventScroll: true });
+  }, [pathname]);
 
   return (
     <div className="min-h-dvh bg-background">
+      <a
+        href="#noi-dung"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-md focus:top-md focus:z-50 focus:inline-flex focus:min-h-touch focus:items-center focus:rounded-full focus:bg-primary focus:px-lg focus:font-semibold focus:text-on-primary"
+      >
+        Bỏ qua, tới nội dung chính
+      </a>
       {isDesktop ? <Sidebar /> : <MobileHeader />}
       <main
-        className={
+        id="noi-dung"
+        ref={mainRef}
+        tabIndex={-1}
+        className={`outline-none ${
           isDesktop
             ? 'ml-rail px-lg py-xl lg:ml-sidebar lg:px-2xl lg:py-2xl'
             : 'px-md pt-lg pb-[calc(var(--size-nav)+var(--space-2xl)+env(safe-area-inset-bottom))]'
-        }
+        }`}
       >
         <motion.div
           key={pathname}
