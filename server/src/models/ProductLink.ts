@@ -11,7 +11,7 @@ const productLinkSchema = new Schema(
     // id đã parse từ URL: Shopee dùng shopId/itemId, TikTok dùng productId
     shopId: String,
     itemId: String,
-    productIdExt: String,
+    tiktokProductId: String,
     tracking: { type: Boolean, default: true },
     targetPrice: Number,
     alertOnAnyDrop: { type: Boolean, default: true },

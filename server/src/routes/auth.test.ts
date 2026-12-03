@@ -1,4 +1,5 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import bcrypt from 'bcryptjs';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../app';
 import { startMemoryDb } from '../test/helpers';
 
@@ -60,6 +61,18 @@ describe('auth routes', () => {
     expect((await jsonOf(bad)).error).toBe('invalid-credentials');
     const unknown = await app.request('/api/auth/login', json({ email: 'nobody@example.com', password: 'wrongpass1' }));
     expect(unknown.status).toBe(401);
+    expect(await jsonOf(unknown)).toEqual({ error: "invalid-credentials" });
+  });
+
+  it("unknown-email login still runs bcrypt.compare", async () => {
+    const spy = vi.spyOn(bcrypt, "compare");
+    try {
+      const res = await app.request("/api/auth/login", json({ email: "ghost@example.com", password: "wrongpass1" }));
+      expect(res.status).toBe(401);
+      expect(spy).toHaveBeenCalledTimes(1);
+    } finally {
+      spy.mockRestore();
+    }
   });
 
   it('me without cookie', async () => {

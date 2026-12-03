@@ -22,6 +22,9 @@ async function startSession(c: Context, userId: string) {
   });
 }
 
+// Hash giả để bcrypt.compare vẫn chạy khi email không tồn tại (tránh lộ email qua thời gian phản hồi).
+const DUMMY_HASH = bcrypt.hashSync("glowshelf-dummy", 10);
+
 export const authRoutes = new Hono<{ Variables: { userId: string } }>();
 
 authRoutes.post('/register', async (c) => {
@@ -42,7 +45,8 @@ authRoutes.post('/register', async (c) => {
 authRoutes.post('/login', async (c) => {
   const input = loginSchema.parse(await c.req.json().catch(() => ({})));
   const user = await User.findOne({ email: input.email.trim().toLowerCase() });
-  if (!user || !(await bcrypt.compare(input.password, user.passwordHash))) {
+  const ok = await bcrypt.compare(input.password, user?.passwordHash ?? DUMMY_HASH);
+  if (!user || !ok) {
     return c.json({ error: 'invalid-credentials' }, 401);
   }
   await startSession(c, String(user._id));
