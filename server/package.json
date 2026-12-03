@@ -6,7 +6,9 @@
   "main": "src/app.ts",
   "types": "src/app.ts",
   "scripts": {
-    "dev": "tsx --env-file-if-exists=../.env src/dev.ts"
+    "dev": "tsx --env-file-if-exists=../.env src/dev.ts",
+    "dev:local": "tsx --env-file-if-exists=../.env src/dev.ts --local",
+    "seed:demo": "tsx --env-file-if-exists=../.env src/dev/seedDemoCli.ts"
   },
   "exports": {
     ".": "./src/app.ts",

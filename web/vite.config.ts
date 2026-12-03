@@ -2,8 +2,11 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
+import { fileURLToPath } from 'node:url';
 
 export default defineConfig({
+  // Một file .env duy nhất ở gốc repo (server cũng đọc ../.env): Vite đọc VITE_* từ đó, không dùng web/.env.
+  envDir: fileURLToPath(new URL('..', import.meta.url)),
   plugins: [
     react(),
     tailwindcss(),

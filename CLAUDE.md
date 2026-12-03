@@ -11,7 +11,10 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`: shared, server, web, worker) |
 | `npx vitest run server` | Chỉ test server (mongodb-memory-server; cần mạng lần đầu để tải mongod) |
 | `npx vitest run web` | Chỉ test web (jsdom + Testing Library) |
-| `npm run dev -w server` | API dev ở `http://localhost:3000` (`server/src/dev.ts`, đọc `.env` ở gốc nếu có; cần `MONGODB_URI`, `JWT_SECRET`) |
+| `npm run dev:local` | API + Vite cùng lúc (`concurrently`); `server/src/dev.ts --local`: LUÔN dùng Mongo nhúng persist ở `.data/mongo` (wiredTiger, port 27027, gitignore), bỏ qua `MONGODB_URI` (in 1 dòng); mongod sót đúng `.data/mongo` được ping rồi dùng lại, cổng bị chương trình khác chiếm thì báo lỗi; tắt bằng SIGINT/SIGTERM/SIGBREAK hoặc lỗi listen đều qua `shutdown()`; tự seed tài khoản demo `demo@glowshelf.vn` / `GlowShelf@2026`. Vite tự nhảy sang 5174 nếu 5173 bận |
+| `npm run dev:local:api` | Chỉ API của `dev:local` |
+| `npm run seed:demo` | `server/src/dev/seedDemoCli.ts`: seed demo idempotent (theo email/tên sản phẩm/tên sự kiện); Mongo nhúng (dùng lại mongod của `dev:local` nếu đang chạy) hoặc `MONGODB_URI` chỉ khi host loopback (`canSeedUri` ở `dev/localMongo.ts`; DB từ xa cần `ALLOW_REMOTE_SEED=1`). Reset: xoá `.data/`. Mongod sót: `taskkill /F /IM mongod-x64-win32-8.2.6.exe` |
+| `npm run dev -w server` | API dev ở `http://localhost:3000` (`server/src/dev.ts`, đọc `.env` ở gốc nếu có; cần `MONGODB_URI`). Dev (không phải production) thiếu `JWT_SECRET`/`APP_URL` thì `server/src/dev/devEnv.ts` điền giá trị dev + cảnh báo |
 | `npm run dev -w web` | Vite dev ở `http://localhost:5173`, proxy `/api` -> `localhost:3000` (chạy cùng lúc với server) |
 | `npm run build -w web` | Typecheck web + build production vào `web/dist` |
 | `npm run bot` | Bot giá 1 lượt (`node --import tsx worker/src/run.ts`); `npm run bot -- --dry-run` không ghi DB, không gửi |
@@ -28,7 +31,7 @@ Workspaces: `shared`, `server`, `web`, `worker`. Workspace mới phải thêm v�
 - Session: JWT HS256 (jose) trong cookie `gs_session` (`httpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`). Mật khẩu >= 8 ký tự, bcryptjs cost 10.
 - Mặc định cài đặt: `dropThresholdPct = 10`, giờ im lặng 23:00-07:00, bật cả 2 kênh nếu đã kết nối.
 - Bot cron `0 */3 * * *` (UTC) + `workflow_dispatch`.
-- Secrets chỉ qua biến môi trường, liệt kê ở `.env.example`. Không hard-code.
+- Secrets chỉ qua biến môi trường, liệt kê ở `.env.example`. Không hard-code. Chỉ một file `.env` ở gốc repo: server đọc `../.env`, Vite đọc `VITE_*` từ gốc qua `envDir` (`web/vite.config.ts`); không dùng `web/.env`.
 
 ## Nơi lưu file
 
@@ -86,6 +89,8 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - Design system: hồng `#EC4899` / tím `#8B5CF6` trên nền `#FDF2F8`, chữ `#831843`, font Playfair Display (heading) + Inter (body). Chi tiết ở `design-system/glowshelf/MASTER.md`.
 - Màu chữ/link hồng dùng `--color-primary-strong` (`#BE185D`, 5.53:1 trên nền, 6.04:1 trên card). `--color-primary` (`#EC4899`, chỉ ~3.2-3.5:1 trên nền sáng) chỉ dùng cho nền nút (chữ `--color-on-primary`), viền, trang trí lớn; không dùng làm màu chữ. Chữ lỗi dùng `--color-destructive-strong`. MASTER.md cấm dark mode.
 - Web (`web/src`): `lib/` (api, queries, types), `components/` (AppShell, BottomNav, Sidebar, Button, Field...), `pages/`, `styles/tokens.css` (token) + `styles/index.css` (`@theme inline` ánh xạ token sang utility Tailwind: `bg-primary`, `p-md`, `min-h-touch`, `shadow-md`...). Hook dữ liệu ở `lib/queries.ts` (TanStack Query), mutation ghi xong phải invalidate key liên quan. Thông báo validate tiếng Việt cấu hình ở `lib/zodVi.ts`. Nhãn enum tiếng Việt ở `lib/labels.ts`; `lib/push.ts` (`enablePush`, iOS cần cài PWA, đọc `VITE_VAPID_PUBLIC_KEY`); `lib/sale.ts` (badge sale, ngày VN). Trang nặng (form, chi tiết/Recharts, lịch, cài đặt) lazy theo route. 401 ở query hoặc mutation đều đặt `me = null` (xem `createQueryClient`). Badge "Đang sale −x%" chỉ hiện % khi DTO có `discountPct`/`originalPrice` (API hiện chưa trả), còn lại hiện "Đang sale".
+- **Bề rộng Tailwind (bắt buộc):** token spacing `--spacing-xs..3xl` (cho `p-md`, `gap-lg`...) trùng tên với thang container; Tailwind v4 tra `w-*`/`min-w-*`/`max-w-*` theo `--width|--min-width|--max-width` -> `--spacing` -> `--container`, nên nếu thiếu khối `--max-width-*`/`--width-*`/`--min-width-*` trong `index.css` thì `max-w-md` thành `1rem` (lỗi thẻ đăng nhập co còn ~48px). Giữ nguyên khối đó; không thêm `--spacing-<tên>` mới trùng tên kích thước (`3xs..7xl`) mà không thêm namespace bề rộng tương ứng. Test hồi quy: `web/src/styles/theme.test.ts` (biên dịch `index.css` bằng `@tailwindcss/node`).
+- Bố cục responsive: < 768px header + bottom nav, lưới tủ đồ 2 cột, chip lọc cuộn ngang; 768-1023px sidebar dạng rail (`w-rail` = `--size-rail` 88px, icon + nhãn nhỏ, `ml-rail p-lg`); >= 1024px sidebar đầy đủ (`lg:w-sidebar`, `lg:ml-sidebar lg:p-xl`). Không trang nào được cuộn ngang ở 375/768/820/1440.
 - Chạy script skill từ gốc repo: `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "<query>" ...`.
 
 ## Server (Task 3)
