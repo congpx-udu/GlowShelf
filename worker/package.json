@@ -1,0 +1,21 @@
+{
+  "name": "@glowshelf/worker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "bot": "node --import tsx src/run.ts"
+  },
+  "dependencies": {
+    "@glowshelf/server": "*",
+    "@glowshelf/shared": "*",
+    "playwright": "^1.65.2",
+    "tsx": "^4.23.15",
+    "web-push": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "@types/web-push": "^3.6.4",
+    "mongodb-memory-server": "^11.4.0"
+  }
+}
