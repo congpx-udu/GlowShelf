@@ -9,6 +9,11 @@ type Props = {
   label: string;
   camera: { position: [number, number, number]; fov: number };
   className?: string;
+  /**
+   * Canvas trong suốt (alpha): nền trang hiện xuyên qua, không có khung chữ nhật nào.
+   * Dùng cho hero (vật thể "nổi" thẳng trên nền trang); khi đó cảnh không được đặt <color attach="background">.
+   */
+  transparent?: boolean;
   /** Gọi một lần sau khung hình đầu tiên, để phía ngoài ẩn ảnh fallback. */
   onReady?: () => void;
   children: ReactNode;
@@ -58,7 +63,7 @@ function ReadySignal({ onReady }: { onReady?: () => void }) {
  * Canvas R3F dùng chung: DPR theo thiết bị, dừng hẳn khi ngoài màn hình / tab ẩn,
  * frameloop="demand" khi giảm chuyển động (chỉ vẽ lại khi cần).
  */
-export function SceneCanvas({ dpr, animate, label, camera, className = '', onReady, children }: Props) {
+export function SceneCanvas({ dpr, animate, label, camera, className = '', transparent = false, onReady, children }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const active = useOnScreen(ref);
   const frameloop = !active ? 'never' : animate ? 'always' : 'demand';
@@ -69,7 +74,7 @@ export function SceneCanvas({ dpr, animate, label, camera, className = '', onRea
         dpr={dpr}
         frameloop={frameloop}
         camera={{ ...camera, near: 0.1, far: 50 }}
-        gl={{ antialias: true, alpha: false, powerPreference: 'default', toneMapping: NeutralToneMapping }}
+        gl={{ antialias: true, alpha: transparent, powerPreference: 'default', toneMapping: NeutralToneMapping }}
         // Canvas trang trí: không bắt sự kiện con trỏ, không chiếm focus.
         style={{ pointerEvents: 'none' }}
         aria-hidden="true"

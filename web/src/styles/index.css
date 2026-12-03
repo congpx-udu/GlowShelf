@@ -175,17 +175,12 @@
   }
   /* Quầng tròn sau hero (ảnh tĩnh): tắt hẳn trong khung (closest-side) để không lộ mép hình vuông. Khớp HeroScene. */
   .hero-orb {
-    background-color: var(--color-background);
-    background-image: radial-gradient(closest-side at 50% 47%, var(--color-glow) 0%, var(--color-glow-mid) 60%, var(--color-background) 100%);
-  }
-  /* Mờ 4 cạnh khung hero (cả fallback lẫn canvas 3D) để quầng sáng hoà vào nền trang, không lộ mép hình vuông. */
-  .edge-fade {
-    --edge-fade: linear-gradient(to right, transparent, black 9%, black 91%, transparent),
-      linear-gradient(to bottom, transparent, black 9%, black 91%, transparent);
-    mask-image: var(--edge-fade);
-    mask-composite: intersect;
-    -webkit-mask-image: var(--edge-fade);
-    -webkit-mask-composite: source-in;
+    background-image: radial-gradient(
+      closest-side at 50% 47%,
+      var(--color-glow) 0%,
+      color-mix(in srgb, var(--color-glow-mid) 80%, transparent) 60%,
+      transparent 100%
+    );
   }
   /* Nền khung ảnh sản phẩm (và ảnh thiếu): gradient mận như mockup. */
   .thumb-bg {

@@ -121,6 +121,7 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
   - Chỉ import `three`/`@react-three/*` trong `web/src/three/*` và chỉ qua `React.lazy`; bundle chính không được import chúng (kiểm tra `npm run build -w web`: phải có chunk `three-*.js`, `index-*.js` không import nó). Chunk `three-*.js` bị loại khỏi precache SW (`globIgnores` trong `vite.config.ts`).
   - Bật 3D chỉ khi `useCanRender3D().enabled`; `dpr` lấy từ hook (`[1,1.5]` < 768px); tải hero 3D sau `useIdle()`.
   - `SceneCanvas`: `frameloop="never"` khi ngoài viewport/tab ẩn, `"demand"` khi `prefers-reduced-motion` (không Float, không nghiêng), `"always"` còn lại.
+  - Hero: `SceneCanvas transparent` (canvas alpha, KHÔNG `<color attach="background">`), nền là một đĩa tròn đục (`circleGeometry`) có quầng mận tắt dần về `--color-background` ở mép -> không có khung chữ nhật quanh hero; không dùng mask cạnh. Fallback tĩnh dùng `.hero-orb` (radial `closest-side`, ra trong suốt).
   - Không tải asset ngoài (HDR, glb, font) lúc chạy; không dùng drei `<Environment>` (kéo loader HDR/EXR/gainmap). Không có hex thô: màu lấy qua `readPalette()`.
   - Lưới: vật thể chính 40 cạnh, chi tiết 24. Nghiêng theo chuột (pointerType mouse) hoặc `deviceorientation` chỉ khi trình duyệt không bắt xin quyền (iOS bỏ qua, không bao giờ prompt).
 - Suspense của trang lazy nằm trong `AppShell` quanh `<Outlet />` (nav không nháy khi tải chunk). `countdown()` dùng chung ở `lib/sale.ts`.

@@ -53,7 +53,7 @@ export function HeroVisual({ className = '' }: { className?: string }) {
   const [ready, setReady] = useState(false);
 
   return (
-    <div className={`edge-fade relative mx-auto aspect-square w-full max-w-[32rem] ${className}`}>
+    <div className={`relative mx-auto aspect-square w-full max-w-[32rem] ${className}`}>
       {enabled && idle && (
         <SceneErrorBoundary>
           <Suspense fallback={null}>
