@@ -19,7 +19,7 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | `npm run build -w web` | Typecheck web + build production vào `web/dist` |
 | `npm run preview -w web` | `vite preview` bản build (cổng 4173, `--port` để đổi), proxy `/api` như dev (`API_PORT`) |
 | `npm run e2e` | `playwright test` (`playwright.config.ts`): 3 project `iPhone 13`, `iPad (gen 7)` (WebKit), `Desktop Chrome`. webServer tự bật `npm run e2e:api -w server` (cổng `E2E_API_PORT` 3210) + Vite (`E2E_WEB_PORT` 5210, `--strictPort`), không dùng lại server có sẵn. Lần đầu: `npx playwright install chromium webkit` |
-| `npm run e2e:api -w server` | `server/src/dev.ts --memory`: API dev với Mongo **in-memory** (thư mục tạm, DB trống, xoá khi tắt; không đọc `.env`, không seed demo). Playwright đặt `E2E_INSECURE_COOKIE=1` (WebKit trên Windows không lưu cookie `Secure` qua http; `sessionCookieSecure()` bỏ qua cờ này khi `NODE_ENV=production`) |
+| `npm run e2e:api -w server` | `server/src/dev.ts --memory`: API dev với Mongo **in-memory** (thư mục tạm, DB trống, xoá khi tắt; không đọc `.env`, không seed demo). Playwright đặt `E2E_INSECURE_COOKIE=1` (WebKit trên Windows không lưu cookie `Secure` qua http; `sessionCookieSecure()` bỏ qua cờ này khi `NODE_ENV=production` hoặc có `VERCEL`) |
 | `npm run bot` | Bot giá 1 lượt (`node --import tsx worker/src/run.ts`); `npm run bot -- --dry-run` không ghi DB, không gửi |
 | `npx vitest run worker` | Chỉ test worker (mongodb-memory-server cho `run`/`webpush`) |
 

@@ -119,16 +119,16 @@ Chỉ có **một** file `.env` ở gốc repo (sao chép từ `.env.example`), 
 
 | Biến | Là gì | Lấy ở đâu | Cần cho |
 |------|-------|-----------|---------|
-| `MONGODB_URI` | Chuỗi kết nối MongoDB | MongoDB Atlas → cluster → **Connect** → **Drivers** → copy `mongodb+srv://...`, thay `<password>`, thêm tên DB trước `?` (vd. `.../glowshelf?retryWrites=true&w=majority`) | Vercel, bot |
+| `MONGODB_URI` | Chuỗi kết nối MongoDB | MongoDB Atlas → cluster → **Connect** → **Drivers** → copy `mongodb+srv://...`, thay `<password>`, thêm tên DB trước `?` (vd. `.../glowshelf?retryWrites=true&w=majority`) | Vercel, bot (GitHub Actions) |
 | `JWT_SECRET` | Khoá ký phiên đăng nhập (HS256), dài ngẫu nhiên | Tự sinh: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` | Vercel |
-| `APP_URL` | URL gốc của app, không có `/` cuối | Vd. `https://glowshelf.vercel.app` (local: `http://localhost:5173`) | Vercel, bot |
-| `TELEGRAM_BOT_TOKEN` | Token bot Telegram | Chat với [@BotFather](https://t.me/BotFather) → `/newbot` → đặt tên → nhận token. Lỡ lộ token: `/revoke` trong BotFather để cấp token mới, rồi cập nhật ở mọi nơi | Vercel, bot |
+| `APP_URL` | URL gốc của app, không có `/` cuối (bot dùng cho link trong tin nhắn; bạn dùng nó trong lệnh `setWebhook`) | Vd. `https://glowshelf.vercel.app` (local: `http://localhost:5173`) | Bot (GitHub Actions). API trên Vercel không đọc biến này |
+| `TELEGRAM_BOT_TOKEN` | Token bot Telegram | Chat với [@BotFather](https://t.me/BotFather) → `/newbot` → đặt tên → nhận token. Lỡ lộ token: `/revoke` trong BotFather để cấp token mới, rồi cập nhật ở mọi nơi | Vercel, bot (GitHub Actions) |
 | `TELEGRAM_BOT_USERNAME` | Username bot (không có `@`), để tạo link kết nối | Username bạn đặt ở BotFather, vd. `GlowShelfBot` | Vercel |
 | `TELEGRAM_WEBHOOK_SECRET` | Chuỗi bí mật Telegram gửi kèm mỗi webhook (header `X-Telegram-Bot-Api-Secret-Token`) | Tự sinh (chỉ chữ, số, `_`, `-`; 1–256 ký tự): `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` | Vercel |
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Cặp khoá Web Push | `npx web-push generate-vapid-keys` (sinh 1 lần, giữ nguyên về sau; đổi khoá thì mọi thiết bị phải bật lại thông báo) | Vercel, bot |
-| `VAPID_SUBJECT` | Liên hệ của người gửi push | `mailto:email-cua-ban@example.com` | Bot |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Cặp khoá Web Push (chỉ bot gửi push) | `npx web-push generate-vapid-keys` (sinh 1 lần, giữ nguyên về sau; đổi khoá thì mọi thiết bị phải bật lại thông báo). **Không** đặt `VAPID_PRIVATE_KEY` trên Vercel | Bot (GitHub Actions) |
+| `VAPID_SUBJECT` | Liên hệ của người gửi push | `mailto:email-cua-ban@example.com` | Bot (GitHub Actions) |
 | `VITE_VAPID_PUBLIC_KEY` | Khoá công khai VAPID cho web, **cùng giá trị** `VAPID_PUBLIC_KEY` | Như trên. Biến `VITE_*` được nhúng lúc build: đổi xong phải redeploy | Vercel (lúc build) |
-| `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET` | Khoá Shopee Affiliate Open API để bot lấy giá Shopee | Xem mục Shopee Affiliate bên dưới. Thiếu thì link Shopee hiện "chưa hỗ trợ" (vẫn nhập giá tay được) | Bot |
+| `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET` | Khoá Shopee Affiliate Open API để bot lấy giá Shopee | Xem mục Shopee Affiliate bên dưới. Thiếu thì link Shopee hiện "chưa hỗ trợ" (vẫn nhập giá tay được) | Bot (GitHub Actions) |
 
 Biến chỉ dùng khi dev: `PORT`, `API_PORT`, `WEB_PORT`, `LOCAL_MONGO_PORT` (cổng), `ALLOW_REMOTE_SEED=1` (cho phép `seed:demo` vào DB từ xa), `E2E_API_PORT` / `E2E_WEB_PORT` (cổng e2e, mặc định 3210 / 5210).
 
@@ -216,15 +216,15 @@ Kiến trúc: Vercel phục vụ web tĩnh (`web/dist`) và một Function Node.
 npx web-push generate-vapid-keys
 ```
 
-Public key → `VAPID_PUBLIC_KEY` **và** `VITE_VAPID_PUBLIC_KEY`; private key → `VAPID_PRIVATE_KEY`; `VAPID_SUBJECT=mailto:email-cua-ban@example.com`.
+Public key → `VITE_VAPID_PUBLIC_KEY` (Vercel, nhúng vào web lúc build) **và** `VAPID_PUBLIC_KEY` (GitHub Actions); private key → `VAPID_PRIVATE_KEY` (**chỉ** GitHub Actions, không đặt trên Vercel); `VAPID_SUBJECT=mailto:email-cua-ban@example.com` (GitHub Actions).
 
 ### 4. Vercel
 
 1. Đẩy code lên GitHub (nhánh `main`).
 2. Vào [vercel.com](https://vercel.com) → **Add New… → Project** → **Import** repo `GlowShelf`.
 3. Giữ **Root Directory** là gốc repo. Framework, lệnh cài/build và thư mục output lấy từ `vercel.json` (`npm ci`, `npm run build -w web`, `web/dist`), không cần sửa.
-4. **Environment Variables** (Production, và Preview nếu muốn): `MONGODB_URI`, `JWT_SECRET`, `APP_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`, `VITE_VAPID_PUBLIC_KEY`. (`APP_URL` chưa biết thì deploy một lần, lấy domain `https://<tên>.vercel.app`, điền rồi **Redeploy**.)
-5. **Deploy**. Từ đó mỗi lần push `main` Vercel tự deploy; nhánh khác thành bản Preview.
+4. **Environment Variables** (Production, và Preview nếu muốn): `MONGODB_URI`, `JWT_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `VITE_VAPID_PUBLIC_KEY`. Chỉ có vậy: khoá VAPID riêng tư, Shopee và `APP_URL` thuộc về bot (bước 6). Đổi `VITE_VAPID_PUBLIC_KEY` thì phải **Redeploy** (nhúng lúc build).
+5. **Deploy**. Từ đó mỗi lần push `main` Vercel tự deploy; nhánh khác thành bản Preview. Domain `https://<tên>.vercel.app` chính là `APP_URL` cho bot và lệnh webhook.
 
 `vercel.json` làm gì: rewrite `/api/(.*)` → Function `/api` (Hono định tuyến theo đường dẫn gốc), mọi đường dẫn khác → `/index.html` (SPA; file tĩnh có thật được phục vụ trước), `maxDuration` 30 giây cho API, cache dài cho `/assets/*` và không cache `sw.js`.
 
