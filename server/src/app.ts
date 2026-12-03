@@ -1,17 +1,17 @@
 import { Hono } from 'hono';
 import { ZodError } from 'zod';
-import { connectDb } from './db';
-import { authRoutes } from './routes/auth';
-import { linkRoutes } from './routes/links';
-import { productRoutes } from './routes/products';
-import { calendarRoutes } from './routes/calendar';
-import { settingsRoutes } from './routes/settings';
-import { pushRoutes } from './routes/push';
-import { telegramRoutes } from './routes/telegram';
-import { sendTelegram as realSendTelegram, type SendTelegram } from './lib/telegram';
+import { connectDb } from './db.ts';
+import { authRoutes } from './routes/auth.ts';
+import { linkRoutes } from './routes/links.ts';
+import { productRoutes } from './routes/products.ts';
+import { calendarRoutes } from './routes/calendar.ts';
+import { settingsRoutes } from './routes/settings.ts';
+import { pushRoutes } from './routes/push.ts';
+import { telegramRoutes } from './routes/telegram.ts';
+import { sendTelegram as realSendTelegram, type SendTelegram } from './lib/telegram.ts';
 
-export { sendTelegram } from './lib/telegram';
-export type { SendTelegram, TelegramMessage } from './lib/telegram';
+export { sendTelegram } from './lib/telegram.ts';
+export type { SendTelegram, TelegramMessage } from './lib/telegram.ts';
 
 /** Dependency tiêm vào (các task sau mở rộng: fetcher, notifier...). */
 export type AppDeps = { fetchImpl?: typeof fetch; sendTelegram?: SendTelegram };

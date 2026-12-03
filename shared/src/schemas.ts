@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { CATEGORIES, PRODUCT_STATUSES } from './enums';
+import { CATEGORIES, PRODUCT_STATUSES } from './enums.ts';
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Giờ phải có dạng HH:mm');
 

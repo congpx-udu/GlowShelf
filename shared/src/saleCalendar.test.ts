@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getSaleEvents, upcomingSaleEvents } from './saleCalendar';
+import { getSaleEvents, upcomingSaleEvents } from './saleCalendar.ts';
 
 describe('sale calendar', () => {
   const e2026 = getSaleEvents(2026);

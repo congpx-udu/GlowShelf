@@ -1,6 +1,6 @@
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import type { Hono } from 'hono';
-import { connectDb, disconnectDb } from '../db';
+import { connectDb, disconnectDb } from '../db.ts';
 
 /** Khởi động Mongo in-memory, kết nối, trả hàm dọn dẹp. */
 export async function startMemoryDb(): Promise<() => Promise<void>> {

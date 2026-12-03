@@ -1,9 +1,9 @@
 import { timingSafeEqual, randomBytes } from 'node:crypto';
 import { Hono } from 'hono';
 import { formatVnd } from '@glowshelf/shared';
-import { Product, ProductLink, User } from '../models';
-import { requireUser } from '../auth/session';
-import type { SendTelegram } from '../lib/telegram';
+import { Product, ProductLink, User } from '../models/index.ts';
+import { requireUser } from '../auth/session.ts';
+import type { SendTelegram } from '../lib/telegram.ts';
 
 function safeEqual(a: string, b: string): boolean {
   const ab = Buffer.from(a);

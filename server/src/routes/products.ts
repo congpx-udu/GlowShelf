@@ -8,9 +8,9 @@ import {
   productPatchSchema,
   type ParsedLink,
 } from '@glowshelf/shared';
-import { PriceSnapshot, Product, ProductLink } from '../models';
-import { requireUser } from '../auth/session';
-import { resolveShortUrl } from '../lib/resolveUrl';
+import { PriceSnapshot, Product, ProductLink } from '../models/index.ts';
+import { requireUser } from '../auth/session.ts';
+import { resolveShortUrl } from '../lib/resolveUrl.ts';
 
 export type RouteDeps = { fetchImpl?: typeof fetch };
 

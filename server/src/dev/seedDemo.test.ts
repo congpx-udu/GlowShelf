@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../app';
-import { PriceSnapshot, Product, ProductLink, SaleEvent, User } from '../models';
-import { startMemoryDb } from '../test/helpers';
-import { DEV_JWT_SECRET, applyDevDefaults } from './devEnv';
-import { DEMO_EMAIL, DEMO_PASSWORD, seedDemo } from './seedDemo';
+import { createApp } from '../app.ts';
+import { PriceSnapshot, Product, ProductLink, SaleEvent, User } from '../models/index.ts';
+import { startMemoryDb } from '../test/helpers.ts';
+import { DEV_JWT_SECRET, applyDevDefaults } from './devEnv.ts';
+import { DEMO_EMAIL, DEMO_PASSWORD, seedDemo } from './seedDemo.ts';
 
 describe('seedDemo', () => {
   let stop: () => Promise<void>;

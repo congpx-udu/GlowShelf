@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "tsx --env-file-if-exists=../.env src/dev.ts",
     "dev:local": "tsx --env-file-if-exists=../.env src/dev.ts --local",
+    "e2e:api": "tsx src/dev.ts --memory",
     "seed:demo": "tsx --env-file-if-exists=../.env src/dev/seedDemoCli.ts"
   },
   "exports": {

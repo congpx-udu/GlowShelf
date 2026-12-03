@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import { PushSubscription } from '../models';
-import { requireUser } from '../auth/session';
+import { PushSubscription } from '../models/index.ts';
+import { requireUser } from '../auth/session.ts';
 
 const subscribeSchema = z.object({
   endpoint: z.url(),

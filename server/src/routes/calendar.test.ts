@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createApp } from '../app';
-import { registerAndLogin, startMemoryDb } from '../test/helpers';
+import { createApp } from '../app.ts';
+import { registerAndLogin, startMemoryDb } from '../test/helpers.ts';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const jsonOf = async (r: Response) => (await r.json()) as any;

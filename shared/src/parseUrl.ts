@@ -1,4 +1,4 @@
-import type { Platform } from './enums';
+import type { Platform } from './enums.ts';
 
 export type ParsedLink = {
   platform: Platform;

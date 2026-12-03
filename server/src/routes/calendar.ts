@@ -2,8 +2,8 @@ import { Hono } from 'hono';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
 import { getSaleEvents, upcomingSaleEvents, type SaleEvent as BuiltInEvent } from '@glowshelf/shared';
-import { Product, SaleEvent } from '../models';
-import { requireUser } from '../auth/session';
+import { Product, SaleEvent } from '../models/index.ts';
+import { requireUser } from '../auth/session.ts';
 
 const notFound = { error: 'not-found' } as const;
 

@@ -1,6 +1,6 @@
 import { createServer, type Server } from 'node:net';
 import { afterAll, describe, expect, it } from 'vitest';
-import { canSeedUri, isLoopbackMongoUri } from './localMongo';
+import { canSeedUri, isLoopbackMongoUri } from './localMongo.ts';
 
 describe('isLoopbackMongoUri / canSeedUri', () => {
   it('từ chối Atlas mongodb+srv', () => {
