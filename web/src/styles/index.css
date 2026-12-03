@@ -37,6 +37,52 @@
   --spacing-touch: var(--size-touch);
   --spacing-nav: var(--size-nav);
   --spacing-sidebar: var(--size-sidebar);
+  --spacing-rail: var(--size-rail);
+
+  /* Thang bề rộng (giá trị chuẩn của --container-* Tailwind). BẮT BUỘC giữ khối này:
+   * Tailwind v4 tra w-*, min-w-*, max-w-* theo thứ tự --width/--min-width/--max-width -> --spacing -> --container,
+   * nên --spacing-md (1rem) ở trên sẽ đè --container-md (28rem) và max-w-md co còn 16px (lỗi trang đăng nhập).
+   * Namespace riêng (ưu tiên cao nhất) cho mọi tên t-shirt để không lớp nào va chạm nữa.
+   * Test hồi quy: web/src/styles/theme.test.ts. */
+  --max-width-3xs: 16rem;
+  --max-width-2xs: 18rem;
+  --max-width-xs: 20rem;
+  --max-width-sm: 24rem;
+  --max-width-md: 28rem;
+  --max-width-lg: 32rem;
+  --max-width-xl: 36rem;
+  --max-width-2xl: 42rem;
+  --max-width-3xl: 48rem;
+  --max-width-4xl: 56rem;
+  --max-width-5xl: 64rem;
+  --max-width-6xl: 72rem;
+  --max-width-7xl: 80rem;
+  --width-3xs: 16rem;
+  --width-2xs: 18rem;
+  --width-xs: 20rem;
+  --width-sm: 24rem;
+  --width-md: 28rem;
+  --width-lg: 32rem;
+  --width-xl: 36rem;
+  --width-2xl: 42rem;
+  --width-3xl: 48rem;
+  --width-4xl: 56rem;
+  --width-5xl: 64rem;
+  --width-6xl: 72rem;
+  --width-7xl: 80rem;
+  --min-width-3xs: 16rem;
+  --min-width-2xs: 18rem;
+  --min-width-xs: 20rem;
+  --min-width-sm: 24rem;
+  --min-width-md: 28rem;
+  --min-width-lg: 32rem;
+  --min-width-xl: 36rem;
+  --min-width-2xl: 42rem;
+  --min-width-3xl: 48rem;
+  --min-width-4xl: 56rem;
+  --min-width-5xl: 64rem;
+  --min-width-6xl: 72rem;
+  --min-width-7xl: 80rem;
 
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);

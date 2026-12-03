@@ -224,13 +224,14 @@ export default function ProductDetail() {
         <Link to="/tu-do" aria-label="Quay lại tủ đồ" className="flex size-touch items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
           <ArrowLeft aria-hidden="true" className="size-6" />
         </Link>
-        <h1 className="m-0 flex-1 text-3xl font-semibold text-foreground">{p.name}</h1>
+        <h1 className="m-0 flex-1 text-2xl font-semibold text-foreground md:text-3xl">{p.name}</h1>
       </header>
 
       <div className="grid gap-lg md:grid-cols-2">
-        <div className="relative aspect-square w-full overflow-hidden rounded-lg bg-muted">
+        {/* Mobile: khung 4:3 (ảnh vuông full-width đẩy giá/nút xuống quá sâu), ảnh contain để không cắt sản phẩm. */}
+        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted md:aspect-square">
           {p.imageUrl ? (
-            <img src={p.imageUrl} alt={p.name} width={600} height={600} className="size-full object-cover" />
+            <img src={p.imageUrl} alt={p.name} width={600} height={600} className="size-full object-contain md:object-cover" />
           ) : (
             <div className="grid size-full place-items-center text-muted-foreground">
               <ImageOff aria-hidden="true" className="size-12" />

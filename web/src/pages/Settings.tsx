@@ -50,12 +50,17 @@ function Switch({ checked, onChange, label, disabled }: { checked: boolean; onCh
         aria-labelledby={labelId}
         disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative h-8 w-14 shrink-0 rounded-full border-2 transition-colors duration-200 disabled:opacity-60 ${checked ? 'border-primary bg-primary' : 'border-border-strong bg-muted'}`}
+        // Vùng chạm 44px (h-touch) bao quanh rãnh 32px nhìn thấy.
+        className="flex h-touch w-16 shrink-0 items-center justify-center rounded-full disabled:opacity-60"
       >
         <span
           aria-hidden="true"
-          className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full transition-all duration-200 ${checked ? 'left-[calc(100%-1.5rem)] bg-on-primary' : 'left-1 bg-border-strong'}`}
-        />
+          className={`relative h-8 w-14 rounded-full border-2 transition-colors duration-200 ${checked ? 'border-primary bg-primary' : 'border-border-strong bg-muted'}`}
+        >
+          <span
+            className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full transition-all duration-200 ${checked ? 'left-[calc(100%-1.5rem)] bg-on-primary' : 'left-1 bg-border-strong'}`}
+          />
+        </span>
       </button>
     </div>
   );
