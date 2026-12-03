@@ -39,7 +39,7 @@ export function AppShell() {
   return (
     <div className="min-h-dvh bg-background">
       {isDesktop ? <Sidebar /> : <MobileHeader />}
-      <main className={isDesktop ? 'ml-sidebar p-xl' : 'p-md pb-[calc(var(--size-nav)+var(--space-2xl))]'}>
+      <main className={isDesktop ? 'ml-rail p-lg lg:ml-sidebar lg:p-xl' : 'p-md pb-[calc(var(--size-nav)+var(--space-2xl))]'}>
         <motion.div
           key={pathname}
           initial={reduce ? false : { opacity: 0, y: 8 }}

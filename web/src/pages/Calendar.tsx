@@ -110,9 +110,11 @@ export default function Calendar() {
                     <p className="m-0 text-sm text-muted-foreground">
                       {formatDateVi(e.date)} · {SALE_KIND_LABELS[e.kind ?? (e.custom ? 'custom' : '')] ?? 'Sự kiện'}
                     </p>
+                    {/* Mobile: đếm ngược xuống dòng dưới để tên sự kiện không bị ép hẹp cạnh nút xoá. */}
+                    <p className="m-0 mt-xs text-sm font-semibold text-primary-strong sm:hidden">{countdown(daysUntil(e.date, today))}</p>
                   </div>
                   <div className="flex shrink-0 items-center gap-sm">
-                    <span className="text-sm font-semibold text-primary-strong">{countdown(daysUntil(e.date, today))}</span>
+                    <span className="hidden text-sm font-semibold text-primary-strong sm:inline">{countdown(daysUntil(e.date, today))}</span>
                     {e.custom && e.id && (
                       <button
                         type="button"

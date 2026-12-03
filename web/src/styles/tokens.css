@@ -45,6 +45,8 @@
   --size-touch: 44px;
   --size-nav: 64px;
   --size-sidebar: 240px;
+  /* Sidebar thu gọn (icon + nhãn nhỏ) cho tablet 768-1023px để nội dung không bị ép thành cột hẹp. */
+  --size-rail: 88px;
 
   /* Radius (MASTER.md: button/input 8px, card 12px, modal 16px) */
   --radius-md: 8px;

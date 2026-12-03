@@ -16,7 +16,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
       type="button"
       aria-pressed={active}
       onClick={onClick}
-      className={`min-h-touch rounded-full border px-md text-sm font-medium transition-colors duration-200 ${
+      className={`min-h-touch shrink-0 whitespace-nowrap rounded-full border px-md text-sm font-medium transition-colors duration-200 ${
         active ? 'border-primary bg-primary text-on-primary' : 'border-border-strong bg-card text-foreground hover:bg-muted'
       }`}
     >
@@ -25,7 +25,10 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
   );
 }
 
-const GRID = 'm-0 grid list-none grid-cols-1 gap-md p-0 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4';
+// Mobile: mỗi nhóm chip là 1 hàng cuộn ngang (tràn sát mép, không làm trang cuộn ngang); từ sm thì xuống dòng.
+const CHIP_ROW = '-mx-md flex gap-sm overflow-x-auto px-md py-sm sm:mx-0 sm:flex-wrap sm:overflow-visible sm:p-0';
+// 2 cột ngay từ mobile (1 cột làm ảnh vuông chiếm trọn màn hình). Tablet có rail nên vùng nội dung ~630px: 3 cột từ md.
+const GRID = 'm-0 grid list-none grid-cols-2 gap-sm p-0 sm:gap-md md:grid-cols-3 xl:grid-cols-4';
 
 export default function Shelf() {
   const [status, setStatus] = useState<ProductStatus | undefined>();
@@ -69,8 +72,8 @@ export default function Shelf() {
         />
       </div>
 
-      <div className="flex flex-col gap-sm">
-        <div className="flex flex-wrap gap-sm" role="group" aria-label="Lọc theo trạng thái">
+      <div className="flex flex-col sm:gap-sm">
+        <div className={CHIP_ROW} role="group" aria-label="Lọc theo trạng thái">
           <Chip active={!status} onClick={() => setStatus(undefined)}>
             Tất cả
           </Chip>
@@ -80,7 +83,7 @@ export default function Shelf() {
             </Chip>
           ))}
         </div>
-        <div className="flex flex-wrap gap-sm" role="group" aria-label="Lọc theo danh mục">
+        <div className={CHIP_ROW} role="group" aria-label="Lọc theo danh mục">
           <Chip active={!category} onClick={() => setCategory(undefined)}>
             Mọi danh mục
           </Chip>
