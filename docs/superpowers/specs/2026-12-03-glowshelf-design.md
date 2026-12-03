@@ -1,4 +1,6 @@
-# Kế hoạch: "Note Mỹ Phẩm" — sổ mỹ phẩm + bot săn sale
+# GlowShelf — tủ mỹ phẩm & bot săn sale (design)
+
+> Tên dự án: **GlowShelf** — phụ đề: "Tủ mỹ phẩm & săn sale cho người thương". Bot Telegram dự kiến `@GlowShelfBot` (hoặc biến thể còn trống).
 
 ## Context
 Người dùng muốn một web lưu lại mỹ phẩm người yêu đang dùng/muốn mua, kèm link mua (chủ yếu **Shopee, TikTok Shop**), và **bot báo khi sale** để săn. Mở rộng cho nhiều người (có đăng nhập). UI hiện đại, responsive mobile/tablet, animation đẹp, 3D bằng Three.js, thiết kế theo skill **ui-ux-pro-max**.
@@ -16,9 +18,9 @@ Vite + React + TypeScript, Tailwind CSS, Framer Motion (UI motion), React Three 
 ## Bước 0 — Cài skill thiết kế
 - Clone `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git` vào thư mục tạm, copy phần skill (SKILL.md, `scripts/`, data, `references/`) vào `.claude/skills/ui-ux-pro-max/`; xoá `D:\notemipham\SKILL.md` lẻ sau khi đã chuyển.
 - Chạy (python -I, từ ngoài thư mục skill):
-  - `search.py "beauty cosmetics personal tracker mobile" --design-system --motion 7 --persist -p "Note My Pham" --output-dir D:\notemipham`
+  - `search.py "beauty cosmetics personal tracker mobile" --design-system --motion 7 --persist -p "GlowShelf" --output-dir D:\notemipham`
   - `--stack react`, `--stack threejs`, `--domain gsap`/`ux` khi cần.
-- Kết quả lưu ở `design-system/note-my-pham/MASTER.md` → nguồn chuẩn cho màu, font, spacing, motion. Cuối cùng chạy checklist trong `references/pro-rules.md`.
+- Kết quả lưu ở `design-system/glowshelf/MASTER.md` → nguồn chuẩn cho màu, font, spacing, motion. Cuối cùng chạy checklist trong `references/pro-rules.md`.
 
 ## Cấu trúc repo
 ```

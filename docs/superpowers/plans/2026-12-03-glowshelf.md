@@ -1,4 +1,4 @@
-# Note Mỹ Phẩm Implementation Plan
+# GlowShelf Implementation Plan
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
@@ -8,17 +8,18 @@
 
 **Tech Stack:** Node 22+, TypeScript strict, Hono + @hono/node-server, Mongoose 8, jose (JWT), bcryptjs, Zod, Vitest, mongodb-memory-server, React 19, Vite, Tailwind CSS v4, Framer Motion, @react-three/fiber + drei, TanStack Query, React Router 7, Recharts, lucide-react, vite-plugin-pwa (injectManifest), web-push, Playwright.
 
-**Spec:** `docs/superpowers/specs/2026-12-03-note-my-pham-design.md`
+**Spec:** `docs/superpowers/specs/2026-12-03-glowshelf-design.md`
 
 **Lệch so với spec (quyết định khi lập plan):** spec ghi thư mục `api/` chứa handlers; plan đặt logic API ở workspace `server/` (Hono app) và `api/[...route].ts` chỉ là entry 1 dòng cho Vercel, để test bằng `app.request()` mà không cần mock req/res.
 
 ## Global Constraints
 
+- Tên sản phẩm: **GlowShelf** (đúng hoa/thường như vậy ở mọi nơi hiển thị); phụ đề: **"Tủ mỹ phẩm & săn sale cho người thương"**; `<title>` = `GlowShelf`; PWA `name: "GlowShelf"`, `short_name: "GlowShelf"`; root package `name: "glowshelf"`, workspace scope `@glowshelf/*`.
 - Mọi chữ hiển thị cho người dùng bằng **tiếng Việt**; mã nguồn/tên biến tiếng Anh.
 - Giá lưu là **số nguyên VND**; hiển thị bằng `formatVnd()` (`Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })`).
 - Ngày/giờ nghiệp vụ theo múi giờ **`Asia/Ho_Chi_Minh`**; ngày sale biểu diễn dạng chuỗi `YYYY-MM-DD`.
 - Enum cố định: `Platform = 'shopee' | 'tiktok' | 'other'`; `Category = 'skincare' | 'makeup' | 'body' | 'hair' | 'perfume' | 'other'`; `ProductStatus = 'dang-dung' | 'het' | 'muon-mua'`; `TrackStatus = 'ok' | 'blocked' | 'unsupported' | 'pending'`; `AlertType = 'target-hit' | 'price-drop' | 'sale-event'`.
-- Session: JWT HS256 (jose) trong cookie `nmp_session`, `httpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` (30 ngày). Mật khẩu ≥ 8 ký tự, bcryptjs cost 10.
+- Session: JWT HS256 (jose) trong cookie `gs_session`, `httpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` (30 ngày). Mật khẩu ≥ 8 ký tự, bcryptjs cost 10.
 - Mặc định cài đặt người dùng: `dropThresholdPct = 10`, giờ im lặng `23:00–07:00`, cả 2 kênh bật nếu đã kết nối.
 - Bot cron: `0 */3 * * *` (UTC) + `workflow_dispatch`.
 - UI theo skill ui-ux-pro-max: contrast ≥ 4.5:1, vùng chạm ≥ 44×44px, CLS < 0.1, chỉ dùng icon SVG lucide-react (không dùng emoji làm icon), tôn trọng `prefers-reduced-motion`, bottom nav ≤ 5 mục trên mobile (< 768px), sidebar từ 768px trở lên.
@@ -46,7 +47,7 @@ api/[...route].ts            export default handle(app)  (Vercel Node runtime)
 .env.example
 .github/workflows/price-bot.yml
 .claude/skills/ui-ux-pro-max/   skill (clone từ GitHub)
-design-system/note-my-pham/     MASTER.md, tokens.css (sinh bởi skill)
+design-system/glowshelf/     MASTER.md, tokens.css (sinh bởi skill)
 
 shared/src/
   enums.ts          hằng & type enum ở Global Constraints
@@ -89,14 +90,14 @@ e2e/                Playwright specs
 
 **Files:**
 - Create: `package.json`, `tsconfig.base.json`, `vitest.workspace.ts`, `.gitignore`, `.env.example`, `shared/package.json`, `shared/tsconfig.json`, `shared/src/index.ts`, `shared/src/enums.ts`
-- Create: `.claude/skills/ui-ux-pro-max/**` (copy từ repo), `design-system/note-my-pham/MASTER.md`, `design-system/note-my-pham/tokens.css`
+- Create: `.claude/skills/ui-ux-pro-max/**` (copy từ repo), `design-system/glowshelf/MASTER.md`, `design-system/glowshelf/tokens.css`
 - Delete: `SKILL.md` (bản lẻ ở gốc, sau khi đã chuyển vào `.claude/skills/ui-ux-pro-max/`)
 
 **Interfaces:**
-- Produces: workspace `@nmp/shared` (import `@nmp/shared`); `enums.ts` export `PLATFORMS, CATEGORIES, PRODUCT_STATUSES, TRACK_STATUSES, ALERT_TYPES` (mảng `as const`) và các type tương ứng; file `design-system/note-my-pham/tokens.css`.
+- Produces: workspace `@glowshelf/shared` (import `@glowshelf/shared`); `enums.ts` export `PLATFORMS, CATEGORIES, PRODUCT_STATUSES, TRACK_STATUSES, ALERT_TYPES` (mảng `as const`) và các type tương ứng; file `design-system/glowshelf/tokens.css`.
 
 - [ ] **Step 1:** Clone `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git` vào scratchpad (thư mục riêng, trống). Tìm thư mục chứa `SKILL.md` + `scripts/search.py` trong repo, đọc qua `scripts/search.py` trước khi chạy, copy nguyên thư mục đó vào `.claude/skills/ui-ux-pro-max/`. Xoá `SKILL.md` ở gốc.
-- [ ] **Step 2:** Từ `D:\notemipham` chạy `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "beauty cosmetics personal tracker mobile" --design-system --motion 7 --persist --tokens css -p "Note My Pham" --output-dir "D:/notemipham"`. Expected: tạo `design-system/note-my-pham/MASTER.md` và `tokens.css`. Kiểm tra kết quả hợp với sản phẩm (beauty, pastel/soft, mobile); nếu lệch thì chạy lại 1 lần với `"beauty skincare wishlist app soft pastel"`. Chạy thêm `--stack react`, `--stack threejs` và in ra để tham khảo ở Task 6–8 (không persist).
+- [ ] **Step 2:** Từ `D:\notemipham` chạy `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "beauty cosmetics personal tracker mobile" --design-system --motion 7 --persist --tokens css -p "GlowShelf" --output-dir "D:/notemipham"`. Expected: tạo `design-system/glowshelf/MASTER.md` và `tokens.css`. Kiểm tra kết quả hợp với sản phẩm (beauty, pastel/soft, mobile); nếu lệch thì chạy lại 1 lần với `"beauty skincare wishlist app soft pastel"`. Chạy thêm `--stack react`, `--stack threejs` và in ra để tham khảo ở Task 6–8 (không persist).
 - [ ] **Step 3:** Tạo root `package.json` (`"private": true`, `"workspaces": ["shared","server","web","worker"]`, scripts `test: vitest run`, `typecheck: tsc -b`), `tsconfig.base.json`, `vitest.workspace.ts`, `.gitignore` (node_modules, dist, .env*, !.env.example, .vercel, playwright-report), `.env.example` (đủ biến ở Global Constraints), workspace `shared` với `enums.ts`.
 - [ ] **Step 4:** `npm install -D typescript vitest` ở root; chạy `npm run typecheck`. Expected: exit 0.
 - [ ] **Step 5:** Commit `chore: scaffold monorepo, ui-ux-pro-max skill, design system`.
@@ -170,7 +171,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
 - Test: `server/src/routes/auth.test.ts`
 
 **Interfaces:**
-- Consumes: schemas từ `@nmp/shared`.
+- Consumes: schemas từ `@glowshelf/shared`.
 - Produces:
   - `createApp(): Hono` — mọi route nằm dưới `/api`; lỗi Zod → 400 `{ error: 'validation', issues }`; lỗi khác → 500 `{ error: 'internal' }`.
   - `connectDb(uri?: string): Promise<typeof mongoose>` (cache trên `globalThis`).
@@ -181,7 +182,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
   - `api/[...route].ts`: `import { handle } from '@hono/node-server/vercel'; export default handle(createApp())` + `export const config = { api: { bodyParser: false } }` (kiểm tra lại với tài liệu Hono-on-Vercel hiện hành lúc implement).
 
 - [ ] **Step 1: Viết test thất bại** — `auth.test.ts` (mongodb-memory-server, gọi `app.request`):
-  - `register then me returns the user` → 201, `Set-Cookie` chứa `nmp_session=` và `HttpOnly`; `/api/auth/me` với cookie đó trả `user.email`.
+  - `register then me returns the user` → 201, `Set-Cookie` chứa `gs_session=` và `HttpOnly`; `/api/auth/me` với cookie đó trả `user.email`.
   - `register rejects short password` → 400, `error === 'validation'`.
   - `register duplicate email` → 409 `email-taken` (email so sánh không phân biệt hoa thường).
   - `login wrong password` → 401 `invalid-credentials`.
@@ -240,7 +241,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
   - `GET /api/calendar?days=60` → `{ events: (SaleEvent & { custom?: boolean; id?: string })[] }` = lịch có sẵn + sự kiện riêng của user, sort theo ngày, tính từ hôm nay theo giờ VN. `POST /api/calendar` `{date,name}` → 201; `DELETE /api/calendar/:id`.
   - `GET /api/settings` → `{ settings, telegramConnected: boolean, telegramBotUsername }`; `PATCH /api/settings` (validate `settingsSchema.partial()`).
   - `POST /api/telegram/link-token` → `{ url: 'https://t.me/<TELEGRAM_BOT_USERNAME>?start=<token>' }` (token ngẫu nhiên 24 byte base64url, lưu vào user). `DELETE /api/telegram/link` → huỷ kết nối.
-  - `POST /api/telegram/webhook` (không cần đăng nhập): header `X-Telegram-Bot-Api-Secret-Token` phải bằng `TELEGRAM_WEBHOOK_SECRET`, sai → 401. `/start <token>` → gán `chatId` cho user có token, xoá token, trả lời "Đã kết nối với Note Mỹ Phẩm". `/stop` → bỏ chatId của user có chatId đó. `/list` → trả danh sách link đang theo dõi (tên + giá hiện tại). Luôn trả 200 cho Telegram. Gửi tin qua `sendTelegram` được inject (`createApp({ sendTelegram })`).
+  - `POST /api/telegram/webhook` (không cần đăng nhập): header `X-Telegram-Bot-Api-Secret-Token` phải bằng `TELEGRAM_WEBHOOK_SECRET`, sai → 401. `/start <token>` → gán `chatId` cho user có token, xoá token, trả lời "Đã kết nối với GlowShelf". `/stop` → bỏ chatId của user có chatId đó. `/list` → trả danh sách link đang theo dõi (tên + giá hiện tại). Luôn trả 200 cho Telegram. Gửi tin qua `sendTelegram` được inject (`createApp({ sendTelegram })`).
   - `POST /api/push/subscribe` `{endpoint, keys:{p256dh,auth}}` → 201 (upsert theo endpoint); `POST /api/push/unsubscribe` `{endpoint}` → 204.
 
 - [ ] **Step 1: Viết test thất bại**
@@ -257,7 +258,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
 ### Task 6: web — khung app, design tokens, auth, điều hướng
 
 **Files:**
-- Create: `web/package.json`, `web/vite.config.ts`, `web/index.html`, `web/src/main.tsx`, `App.tsx`, `styles/tokens.css` (copy từ `design-system/note-my-pham/tokens.css`), `styles/index.css`, `lib/api.ts`, `lib/queries.ts`, `components/AppShell.tsx`, `BottomNav.tsx`, `Sidebar.tsx`, `Button.tsx`, `Field.tsx`, `pages/Login.tsx`, `pages/Register.tsx`
+- Create: `web/package.json`, `web/vite.config.ts`, `web/index.html`, `web/src/main.tsx`, `App.tsx`, `styles/tokens.css` (copy từ `design-system/glowshelf/tokens.css`), `styles/index.css`, `lib/api.ts`, `lib/queries.ts`, `components/AppShell.tsx`, `BottomNav.tsx`, `Sidebar.tsx`, `Button.tsx`, `Field.tsx`, `pages/Login.tsx`, `pages/Register.tsx`
 - Test: `web/src/lib/api.test.ts`, `web/src/components/AppShell.test.tsx`
 
 **Interfaces:**
@@ -281,7 +282,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
 
 **Files:**
 - Create: `web/src/pages/Shelf.tsx`, `ProductForm.tsx`, `ProductDetail.tsx`, `Calendar.tsx`, `Settings.tsx`, `components/ProductCard.tsx`, `PriceChart.tsx`, `web/src/sw.ts`, `web/src/lib/push.ts`
-- Modify: `web/vite.config.ts` (vite-plugin-pwa `strategies: 'injectManifest'`, manifest tên "Note Mỹ Phẩm", icon 192/512, `display: 'standalone'`)
+- Modify: `web/vite.config.ts` (vite-plugin-pwa `strategies: 'injectManifest'`, manifest tên "GlowShelf", icon 192/512, `display: 'standalone'`)
 - Test: `web/src/pages/ProductForm.test.tsx`, `web/src/lib/push.test.ts`
 
 **Interfaces:**
@@ -324,7 +325,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
 
 **Files:**
 - Create: `worker/package.json`, `worker/src/rules.ts`, `sources/shopeeAffiliate.ts`, `sources/tiktok.ts`, `notify/telegram.ts`, `notify/webpush.ts`, `run.ts`, `.github/workflows/price-bot.yml`
-- Modify: `server/package.json` (export models + `connectDb` qua `@nmp/server/models` cho worker dùng lại)
+- Modify: `server/package.json` (export models + `connectDb` qua `@glowshelf/server/models` cho worker dùng lại)
 - Test: `worker/src/rules.test.ts`, `sources/shopeeAffiliate.test.ts`, `sources/tiktok.test.ts`, `notify/webpush.test.ts`, `run.test.ts`, fixtures `worker/src/sources/__fixtures__/tiktok-ok.html`, `tiktok-captcha.html`
 
 **Interfaces:**
