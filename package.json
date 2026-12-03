@@ -11,9 +11,13 @@
   ],
   "scripts": {
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc -b && npm run typecheck -w web"
+    "typecheck": "tsc -b && npm run typecheck -w web",
+    "dev:local": "concurrently -k -n api,web -c magenta,cyan \"npm run dev:local -w server\" \"npm run dev -w web\"",
+    "dev:local:api": "npm run dev:local -w server",
+    "seed:demo": "npm run seed:demo -w server"
   },
   "devDependencies": {
+    "concurrently": "^9.2.5",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
   }

@@ -48,6 +48,25 @@ docs/              Spec & plan
 .github/workflows/ price-bot.yml (sẽ bổ sung ở Task 9)
 ```
 
+## Chạy nhanh không cần cài MongoDB
+
+```bash
+npm install
+npm run dev:local
+```
+
+- Chạy cùng lúc API (`http://localhost:3000`) và web Vite (`http://localhost:5173`; nếu cổng 5173 đang bận, Vite tự chuyển sang 5174, xem dòng `Local:` trong terminal). Nếu bạn đã tự chạy Vite ở terminal khác, chỉ cần `npm run dev:local:api`.
+- Không cần `.env`: MongoDB được nhúng sẵn (mongodb-memory-server, lần đầu tải mongod ~100MB), dữ liệu lưu ở thư mục `.data/mongo` nên **còn nguyên sau khi tắt/mở lại**. Nếu đã đặt `MONGODB_URI` thì dùng DB đó.
+- Thiếu `JWT_SECRET` / `APP_URL` thì dùng giá trị dev cố định (in cảnh báo). Không bao giờ áp dụng khi `NODE_ENV=production`.
+- Tài khoản mẫu được tạo tự động (8 món mỹ phẩm, 30 ngày lịch sử giá, 2 sự kiện riêng):
+
+  | Email | Mật khẩu |
+  |-------|----------|
+  | `demo@glowshelf.vn` | `GlowShelf@2026` |
+
+- Tạo lại dữ liệu mẫu bị thiếu: `npm run seed:demo` (chạy lại không bị nhân đôi).
+- Làm lại từ đầu: tắt `dev:local`, xoá thư mục `.data/` (`rm -rf .data` hoặc `Remove-Item -Recurse -Force .data`), rồi chạy lại `npm run dev:local`.
+
 ## Cài đặt & chạy local
 
 Yêu cầu: Node 24+, npm 11+, Python 3 (chỉ để chạy script của skill thiết kế).
@@ -65,7 +84,10 @@ Lệnh hiện có:
 |------|----------|
 | `npm run typecheck` | `tsc -b` (shared, server) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
 | `npm test` | `vitest run --passWithNoTests` (project: shared, server, web) |
-| `npm run dev -w server` | API dev `http://localhost:3000` (cần `MONGODB_URI`, `JWT_SECRET` trong `.env`) |
+| `npm run dev:local` | API + web cùng lúc, Mongo nhúng (`.data/mongo`), tự tạo tài khoản demo (xem mục trên) |
+| `npm run dev:local:api` | Chỉ API của `dev:local` (khi đã chạy Vite riêng) |
+| `npm run seed:demo` | Tạo tài khoản demo + dữ liệu mẫu (idempotent; `MONGODB_URI` hoặc Mongo nhúng) |
+| `npm run dev -w server` | API dev `http://localhost:3000` (cần `MONGODB_URI` trong `.env`; thiếu `JWT_SECRET`/`APP_URL` dùng mặc định dev) |
 | `npm run dev -w web` | Web dev `http://localhost:5173`, proxy `/api` -> `localhost:3000` |
 | `npm run build -w web` | Typecheck + build production web (`web/dist`) |
 
