@@ -1,4 +1,4 @@
-import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { MutationCache, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { LinkInput, LoginInput, ProductInput, RegisterInput, SettingsInput } from '@glowshelf/shared';
 import { api, ApiError } from './api';
 import type {
@@ -13,7 +13,9 @@ import type {
 
 export const meKey = ['me'] as const;
 
-/** 401 ở bất kỳ query nào (trừ me) = hết phiên: đặt me = null để RequireAuth chuyển về /login. */
+const isSessionExpired = (err: unknown) => err instanceof ApiError && err.status === 401;
+
+/** 401 ở bất kỳ query/mutation nào (trừ query me) = hết phiên: đặt me = null để RequireAuth chuyển về /login. */
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
     defaultOptions: {
@@ -22,11 +24,14 @@ export function createQueryClient(): QueryClient {
         retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
       },
     },
+    mutationCache: new MutationCache({
+      onError: (err) => {
+        if (isSessionExpired(err)) client.setQueryData(meKey, null);
+      },
+    }),
   });
   client.getQueryCache().config.onError = (err, query) => {
-    if (err instanceof ApiError && err.status === 401 && query.queryKey[0] !== 'me') {
-      client.setQueryData(meKey, null);
-    }
+    if (isSessionExpired(err) && query.queryKey[0] !== 'me') client.setQueryData(meKey, null);
   };
   return client;
 }
@@ -156,7 +161,7 @@ export function useAddLink(productId: string) {
 export function useUpdateLink() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, ...input }: { id: string } & Partial<LinkInput>) =>
+    mutationFn: ({ id, ...input }: { id: string; tracking?: boolean } & Partial<LinkInput>) =>
       api<{ link: LinkDTO }>(`/api/links/${id}`, { method: 'PATCH', json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });
