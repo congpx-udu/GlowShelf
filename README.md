@@ -27,6 +27,10 @@ React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanSt
 - `GET/POST /products`, `GET/PATCH/DELETE /products/:id` (lọc `?status=&category=&q=`)
 - `POST /products/:id/links` (tự theo redirect link rút gọn Shopee/TikTok)
 - `PATCH/DELETE /links/:id`, `GET /links/:id/history?days=90`
+- `GET /calendar?days=60` (sale có sẵn + sự kiện riêng, tính từ hôm nay giờ VN), `POST /calendar` `{date,name}`, `DELETE /calendar/:id`
+- `GET/PATCH /settings` (kèm `telegramConnected`, `telegramBotUsername`)
+- `POST /push/subscribe`, `POST /push/unsubscribe`
+- `POST /telegram/link-token`, `DELETE /telegram/link`; `POST /telegram/webhook` (không cần đăng nhập, xác thực bằng header `X-Telegram-Bot-Api-Secret-Token`; lệnh `/start <token>`, `/stop`, `/list`)
 - Dữ liệu không thuộc user hiện tại luôn trả 404 `{ "error": "not-found" }`.
 
 ## Cấu trúc thư mục
@@ -74,6 +78,13 @@ Xem `.env.example`. Không bao giờ commit `.env`.
 | `JWT_SECRET` | Khóa ký session JWT (HS256) |
 | `APP_URL` | URL gốc của app |
 | `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Bot Telegram |
+
+Đặt webhook (secret phải trùng `TELEGRAM_WEBHOOK_SECRET`; thiếu secret thì webhook luôn trả 401):
+
+```bash
+curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook"   -d "url=$APP_URL/api/telegram/webhook" -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
+```
+
 | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push |
 | `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET` | Shopee Affiliate Open API |
 | `VITE_VAPID_PUBLIC_KEY` | Khóa công khai VAPID cho web |
