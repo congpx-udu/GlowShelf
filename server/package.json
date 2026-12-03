@@ -1,0 +1,22 @@
+{
+  "name": "@glowshelf/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/app.ts",
+  "types": "src/app.ts",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "mongodb-memory-server": "^11.4.0"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "bcryptjs": "^3.0.3",
+    "hono": "^4.13.23",
+    "jose": "^6.2.19",
+    "mongoose": "^9.13.2"
+  }
+}

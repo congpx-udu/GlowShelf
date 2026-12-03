@@ -1,0 +1,30 @@
+import { Schema, model, type InferSchemaType } from 'mongoose';
+import { PLATFORMS, TRACK_STATUSES } from '@glowshelf/shared';
+
+const productLinkSchema = new Schema(
+  {
+    productId: { type: Schema.Types.ObjectId, ref: 'Product', required: true, index: true },
+    userId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    platform: { type: String, enum: PLATFORMS, required: true },
+    url: { type: String, required: true },
+    resolvedUrl: String,
+    // id đã parse từ URL: Shopee dùng shopId/itemId, TikTok dùng productId
+    shopId: String,
+    itemId: String,
+    tiktokProductId: String,
+    tracking: { type: Boolean, default: true },
+    targetPrice: Number,
+    alertOnAnyDrop: { type: Boolean, default: true },
+    manualPrice: Number,
+    lastPrice: Number,
+    lowestPrice: Number,
+    lastCheckedAt: Date,
+    trackStatus: { type: String, enum: TRACK_STATUSES, default: 'pending' },
+  },
+  { timestamps: true },
+);
+productLinkSchema.index({ userId: 1 });
+productLinkSchema.index({ trackStatus: 1 });
+
+export type ProductLinkDoc = InferSchemaType<typeof productLinkSchema>;
+export const ProductLink = model('ProductLink', productLinkSchema);
