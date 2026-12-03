@@ -1,0 +1,222 @@
+import { QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { LinkInput, LoginInput, ProductInput, RegisterInput, SettingsInput } from '@glowshelf/shared';
+import { api, ApiError } from './api';
+import type {
+  CalendarEventDTO,
+  LinkDTO,
+  PricePoint,
+  ProductDTO,
+  ProductFilters,
+  SettingsResponse,
+  User,
+} from './types';
+
+export const meKey = ['me'] as const;
+
+/** 401 ở bất kỳ query nào (trừ me) = hết phiên: đặt me = null để RequireAuth chuyển về /login. */
+export function createQueryClient(): QueryClient {
+  const client: QueryClient = new QueryClient({
+    defaultOptions: {
+      queries: {
+        staleTime: 30_000,
+        retry: (count, err) => !(err instanceof ApiError && err.status < 500) && count < 2,
+      },
+    },
+  });
+  client.getQueryCache().config.onError = (err, query) => {
+    if (err instanceof ApiError && err.status === 401 && query.queryKey[0] !== 'me') {
+      client.setQueryData(meKey, null);
+    }
+  };
+  return client;
+}
+
+export function useMe() {
+  return useQuery({
+    queryKey: meKey,
+    queryFn: async (): Promise<User | null> => {
+      try {
+        return (await api<{ user: User }>('/api/auth/me')).user;
+      } catch (e) {
+        if (e instanceof ApiError && e.status === 401) return null;
+        throw e;
+      }
+    },
+    staleTime: 5 * 60_000,
+  });
+}
+
+export function useLogin() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: LoginInput) => api<{ user: User }>('/api/auth/login', { method: 'POST', json: input }),
+    onSuccess: ({ user }) => qc.setQueryData(meKey, user),
+  });
+}
+
+export function useRegister() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RegisterInput) => api<{ user: User }>('/api/auth/register', { method: 'POST', json: input }),
+    onSuccess: ({ user }) => qc.setQueryData(meKey, user),
+  });
+}
+
+export function useLogout() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>('/api/auth/logout', { method: 'POST' }),
+    onSuccess: () => {
+      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+      qc.setQueryData(meKey, null);
+    },
+  });
+}
+
+export function useProducts(filters: ProductFilters = {}) {
+  return useQuery({
+    queryKey: ['products', filters],
+    queryFn: async () => {
+      const p = new URLSearchParams();
+      if (filters.status) p.set('status', filters.status);
+      if (filters.category) p.set('category', filters.category);
+      if (filters.q) p.set('q', filters.q);
+      const qs = p.toString();
+      return (await api<{ products: ProductDTO[] }>(`/api/products${qs ? `?${qs}` : ''}`)).products;
+    },
+  });
+}
+
+export function useProduct(id: string | undefined) {
+  return useQuery({
+    queryKey: ['products', 'detail', id],
+    enabled: !!id,
+    queryFn: async () => (await api<{ product: ProductDTO }>(`/api/products/${id}`)).product,
+  });
+}
+
+export function useLinkHistory(linkId: string | undefined, days = 90) {
+  return useQuery({
+    queryKey: ['link-history', linkId, days],
+    enabled: !!linkId,
+    queryFn: async () => (await api<{ points: PricePoint[] }>(`/api/links/${linkId}/history?days=${days}`)).points,
+  });
+}
+
+export function useCalendar(days = 60) {
+  return useQuery({
+    queryKey: ['calendar', days],
+    queryFn: async () => (await api<{ events: CalendarEventDTO[] }>(`/api/calendar?days=${days}`)).events,
+  });
+}
+
+export function useSettings() {
+  return useQuery({
+    queryKey: ['settings'],
+    queryFn: () => api<SettingsResponse>('/api/settings'),
+  });
+}
+
+// Mutations: ghi xong thì invalidate key tương ứng (['products'] cho sản phẩm/link).
+
+export function useCreateProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: ProductInput) => api<{ product: ProductDTO }>('/api/products', { method: 'POST', json: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+  });
+}
+
+export function useUpdateProduct(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Partial<ProductInput>) =>
+      api<{ product: ProductDTO }>(`/api/products/${id}`, { method: 'PATCH', json: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+  });
+}
+
+export function useDeleteProduct() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/api/products/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+  });
+}
+
+export function useAddLink(productId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: LinkInput) =>
+      api<{ link: LinkDTO }>(`/api/products/${productId}/links`, { method: 'POST', json: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+  });
+}
+
+export function useUpdateLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, ...input }: { id: string } & Partial<LinkInput>) =>
+      api<{ link: LinkDTO }>(`/api/links/${id}`, { method: 'PATCH', json: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+  });
+}
+
+export function useDeleteLink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/api/links/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+  });
+}
+
+export function useAddCalendarEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { date: string; name: string }) =>
+      api<{ event: CalendarEventDTO }>('/api/calendar', { method: 'POST', json: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['calendar'] }),
+  });
+}
+
+export function useDeleteCalendarEvent() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => api<void>(`/api/calendar/${id}`, { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['calendar'] }),
+  });
+}
+
+export function useUpdateSettings() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (input: Partial<SettingsInput>) =>
+      api<{ settings: SettingsResponse['settings'] }>('/api/settings', { method: 'PATCH', json: input }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
+  });
+}
+
+export function useTelegramLinkToken() {
+  return useMutation({ mutationFn: () => api<{ url: string }>('/api/telegram/link-token', { method: 'POST' }) });
+}
+
+export function useTelegramUnlink() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => api<void>('/api/telegram/link', { method: 'DELETE' }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
+  });
+}
+
+export function usePushSubscribe() {
+  return useMutation({
+    mutationFn: (subscription: unknown) =>
+      api<{ ok: boolean }>('/api/push/subscribe', { method: 'POST', json: subscription }),
+  });
+}
+
+export function usePushUnsubscribe() {
+  return useMutation({
+    mutationFn: (endpoint: string) => api<void>('/api/push/unsubscribe', { method: 'POST', json: { endpoint } }),
+  });
+}

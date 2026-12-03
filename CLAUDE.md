@@ -7,12 +7,16 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | Lệnh | Tác dụng |
 |------|----------|
 | `npm install` | Cài dependencies cho mọi workspace |
-| `npm run typecheck` | `tsc -b` |
-| `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`) |
+| `npm run typecheck` | `tsc -b` (shared, server) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
+| `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`: shared, server, web) |
 | `npx vitest run server` | Chỉ test server (mongodb-memory-server; cần mạng lần đầu để tải mongod) |
-| `npm run dev`, `npm run worker` | Sẽ bổ sung ở Task 6, 9 |
+| `npx vitest run web` | Chỉ test web (jsdom + Testing Library) |
+| `npm run dev -w server` | API dev ở `http://localhost:3000` (`server/src/dev.ts`, đọc `.env` ở gốc nếu có; cần `MONGODB_URI`, `JWT_SECRET`) |
+| `npm run dev -w web` | Vite dev ở `http://localhost:5173`, proxy `/api` -> `localhost:3000` (chạy cùng lúc với server) |
+| `npm run build -w web` | Typecheck web + build production vào `web/dist` |
+| `npm run worker` | Sẽ bổ sung ở Task 9 |
 
-Workspaces hiện có: `shared`, `server`. Các task sau thêm `web`, `worker` vào `workspaces` trong `package.json` khi thư mục của chúng được tạo (npm báo lỗi nếu liệt kê workspace chưa tồn tại), đồng thời thêm project tương ứng vào `vitest.config.ts` và `references` vào `tsconfig.json`.
+Workspaces hiện có: `shared`, `server`, `web`. Task sau thêm `worker` vào `workspaces` trong `package.json` khi thư mục của chúng được tạo (npm báo lỗi nếu liệt kê workspace chưa tồn tại), đồng thời thêm project tương ứng vào `vitest.config.ts` và `references` vào `tsconfig.json`.
 
 ## Quy ước code
 
@@ -78,6 +82,8 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - Bottom nav <= 5 mục trên mobile (< 768px); sidebar từ 768px trở lên.
 - Màu/font/spacing chỉ lấy từ token CSS (`web/src/styles/tokens.css`, sinh từ `design-system/glowshelf/tokens.css`); không viết hex thô trong component.
 - Design system: hồng `#EC4899` / tím `#8B5CF6` trên nền `#FDF2F8`, chữ `#831843`, font Playfair Display (heading) + Inter (body). Chi tiết ở `design-system/glowshelf/MASTER.md`.
+- Màu chữ/link hồng dùng `--color-primary-strong` (`#BE185D`, 5.53:1 trên nền, 6.04:1 trên card). `--color-primary` (`#EC4899`, chỉ ~3.2-3.5:1 trên nền sáng) chỉ dùng cho nền nút (chữ `--color-on-primary`), viền, trang trí lớn; không dùng làm màu chữ. Chữ lỗi dùng `--color-destructive-strong`. MASTER.md cấm dark mode.
+- Web (`web/src`): `lib/` (api, queries, types), `components/` (AppShell, BottomNav, Sidebar, Button, Field...), `pages/`, `styles/tokens.css` (token) + `styles/index.css` (`@theme inline` ánh xạ token sang utility Tailwind: `bg-primary`, `p-md`, `min-h-touch`, `shadow-md`...). Hook dữ liệu ở `lib/queries.ts` (TanStack Query), mutation ghi xong phải invalidate key liên quan. Thông báo validate tiếng Việt cấu hình ở `lib/zodVi.ts`.
 - Chạy script skill từ gốc repo: `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "<query>" ...`.
 
 ## Server (Task 3)

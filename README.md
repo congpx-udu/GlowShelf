@@ -38,7 +38,7 @@ React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanSt
 ```
 shared/            Zod schemas, enums, parser URL, tiện ích giá & lịch sale (dùng chung)
 server/            API Hono + Mongoose: app, db, models, auth/session, routes (auth, products, links)
-web/               Vite React app (sẽ bổ sung ở Task 6-8)
+web/               Vite + React + Tailwind v4: `src/lib` (api, queries), `src/components`, `src/pages`, `src/styles` (tokens). Trang Tủ đồ/Chi tiết/Lịch/Cài đặt bổ sung ở Task 7-8
 worker/            Bot giá + luật thông báo (sẽ bổ sung ở Task 9)
 api/               Điểm vào Vercel Functions: `api/[...route].ts` (Hono qua `getRequestListener`)
 e2e/               Playwright specs (sẽ bổ sung ở Task 10)
@@ -63,10 +63,13 @@ Lệnh hiện có:
 
 | Lệnh | Tác dụng |
 |------|----------|
-| `npm run typecheck` | `tsc -b` toàn bộ workspace |
-| `npm test` | `vitest run` |
+| `npm run typecheck` | `tsc -b` (shared, server) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
+| `npm test` | `vitest run --passWithNoTests` (project: shared, server, web) |
+| `npm run dev -w server` | API dev `http://localhost:3000` (cần `MONGODB_URI`, `JWT_SECRET` trong `.env`) |
+| `npm run dev -w web` | Web dev `http://localhost:5173`, proxy `/api` -> `localhost:3000` |
+| `npm run build -w web` | Typecheck + build production web (`web/dist`) |
 
-Test server: `npx vitest run server` (mongodb-memory-server, lần đầu tải mongod ~100MB). Lệnh `dev` (web + API) và `worker`: sẽ bổ sung ở Task 6, 9.
+Test server: `npx vitest run server` (mongodb-memory-server, lần đầu tải mongod ~100MB). Test web: `npx vitest run web` (jsdom). Chạy local: mở 2 terminal, `npm run dev -w server` và `npm run dev -w web`, rồi mở `http://localhost:5173`. Lệnh `worker`: sẽ bổ sung ở Task 9.
 
 ## Biến môi trường
 

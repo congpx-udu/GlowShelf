@@ -6,11 +6,12 @@
   "type": "module",
   "workspaces": [
     "shared",
-    "server"
+    "server",
+    "web"
   ],
   "scripts": {
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc -b"
+    "typecheck": "tsc -b && npm run typecheck -w web"
   },
   "devDependencies": {
     "typescript": "^7.0.2",
