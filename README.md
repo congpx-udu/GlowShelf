@@ -13,7 +13,8 @@ GlowShelf là web app nhiều người dùng để lưu lại mỹ phẩm đang 
 - Bot giá chạy mỗi 3 giờ trên GitHub Actions: Shopee qua Affiliate Open API, TikTok Shop quét best-effort (Task 9).
 - Báo khi chạm giá mục tiêu, giảm giá mạnh, hoặc sắp có đợt sale lớn (1.1, 2.2 ... 12.12, ngày lương, Black Friday, Tết).
 - Thông báo qua Telegram bot và Web Push (PWA).
-- Lịch sale kèm đếm ngược, biểu đồ lịch sử giá.
+- Lịch sale dạng lịch thật (Tháng / Tuần / Ngày): ngày sale lớn, sự kiện riêng, ngày hết hạn sản phẩm; đếm ngược tới đợt sale gần nhất; biểu đồ lịch sử giá.
+- Giao diện **Rose Noir** (tối, hồng phấn + vàng champagne trên nền mận đen, font Cormorant Garamond + Manrope), logo gương vòm; chi tiết ở `design-system/glowshelf/MASTER.md`.
 - Giao diện mobile-first, hero 3D (Three.js), animation mượt, tôn trọng `prefers-reduced-motion`.
 
 Chi tiết thiết kế: [docs/superpowers/specs/2026-12-03-glowshelf-design.md](docs/superpowers/specs/2026-12-03-glowshelf-design.md).
@@ -27,7 +28,7 @@ React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanSt
 - `GET/POST /products`, `GET/PATCH/DELETE /products/:id` (lọc `?status=&category=&q=`)
 - `POST /products/:id/links` (tự theo redirect link rút gọn Shopee/TikTok)
 - `PATCH/DELETE /links/:id`, `GET /links/:id/history?days=90`
-- `GET /calendar?days=60` (sale có sẵn + sự kiện riêng, tính từ hôm nay giờ VN), `POST /calendar` `{date,name}`, `DELETE /calendar/:id`
+- `GET /calendar?days=60` (sale có sẵn + sự kiện riêng, tính từ hôm nay giờ VN), `GET /calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` (khoảng bất kỳ gồm 2 đầu, tối đa 62 ngày, kể cả quá khứ; thêm ngày hết hạn sản phẩm `kind:'expiry'` kèm `productId`), `POST /calendar` `{date,name}`, `DELETE /calendar/:id`
 - `GET/PATCH /settings` (kèm `telegramConnected`, `telegramBotUsername`)
 - `POST /push/subscribe`, `POST /push/unsubscribe`
 - `POST /telegram/link-token`, `DELETE /telegram/link`; `POST /telegram/webhook` (không cần đăng nhập, xác thực bằng header `X-Telegram-Bot-Api-Secret-Token`; lệnh `/start <token>`, `/stop`, `/list`)
@@ -65,6 +66,7 @@ npm run dev:local
   | `demo@glowshelf.vn` | `GlowShelf@2026` |
 
 - Tạo lại dữ liệu mẫu bị thiếu: `npm run seed:demo` (chạy lại không bị nhân đôi). Lệnh này **từ chối** `MONGODB_URI` không phải `localhost`/`127.0.0.1`/`::1` (vd. Atlas), trừ khi đặt rõ `ALLOW_REMOTE_SEED=1`.
+- Chạy song song bản thứ hai (vd. một git worktree) trên cổng khác: `PORT=3100 API_PORT=3100 WEB_PORT=5190 LOCAL_MONGO_PORT=27127 npm run dev:local` (`PORT` = cổng API, `API_PORT` = đích proxy `/api` của Vite, `WEB_PORT` = cổng Vite, `LOCAL_MONGO_PORT` = cổng Mongo nhúng; mặc định 3000/3000/5173/27027).
 - Tắt: `Ctrl+C` (API tắt kèm mongod). Nếu lần sau báo cổng 27027 bận hoặc `.data/mongo` bị khoá do mongod cũ còn sót: `taskkill /F /IM mongod-x64-win32-8.2.6.exe` (Windows) rồi chạy lại. Nếu mongod sót dùng đúng `.data/mongo` thì `dev:local` tự dùng lại nó.
 - Làm lại từ đầu: tắt `dev:local`, xoá thư mục `.data/` (`rm -rf .data` hoặc `Remove-Item -Recurse -Force .data`), rồi chạy lại `npm run dev:local`.
 
@@ -89,7 +91,7 @@ Lệnh hiện có:
 | `npm run dev:local:api` | Chỉ API của `dev:local` (khi đã chạy Vite riêng) |
 | `npm run seed:demo` | Tạo tài khoản demo + dữ liệu mẫu (idempotent; Mongo nhúng, hoặc `MONGODB_URI` loopback; DB từ xa cần `ALLOW_REMOTE_SEED=1`) |
 | `npm run dev -w server` | API dev `http://localhost:3000` (cần `MONGODB_URI` trong `.env`; thiếu `JWT_SECRET`/`APP_URL` dùng mặc định dev) |
-| `npm run dev -w web` | Web dev `http://localhost:5173`, proxy `/api` -> `localhost:3000` |
+| `npm run dev -w web` | Web dev `http://localhost:5173`, proxy `/api` -> `localhost:3000` (đổi bằng env `WEB_PORT`, `API_PORT`) |
 | `npm run build -w web` | Typecheck + build production web (`web/dist`) |
 | `npm run bot` | Chạy bot giá 1 lượt (đọc `.env` ở gốc nếu có); `npm run bot -- --dry-run` chỉ in report, không ghi DB, không gửi |
 
