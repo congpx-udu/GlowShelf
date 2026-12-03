@@ -24,6 +24,8 @@
 - Bot cron: `0 */3 * * *` (UTC) + `workflow_dispatch`.
 - UI theo skill ui-ux-pro-max: contrast ≥ 4.5:1, vùng chạm ≥ 44×44px, CLS < 0.1, chỉ dùng icon SVG lucide-react (không dùng emoji làm icon), tôn trọng `prefers-reduced-motion`, bottom nav ≤ 5 mục trên mobile (< 768px), sidebar từ 768px trở lên.
 - Màu/font/spacing chỉ lấy từ token CSS sinh từ design system (`web/src/styles/tokens.css`), không viết hex thô trong component.
+- **Git workflow (do người dùng yêu cầu):** remote `origin = https://github.com/congpx-udu/GlowShelf.git`, nhánh chính `main`. Mỗi task làm trên nhánh riêng `feature/NN-<slug>` tách từ `main` mới nhất (NN = số task 2 chữ số). Implementer chỉ commit trên nhánh feature, không merge, không push. Controller sau khi review sạch: `git push -u origin feature/NN-<slug>` → `git checkout main && git merge --no-ff feature/NN-<slug>` → `git push origin main`. Commit theo Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), kết thúc bằng dòng `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`. Không bao giờ commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpowers/`.
+- **Tài liệu bắt buộc:** `README.md` (cho người dùng/dev: giới thiệu, tính năng, cấu trúc thư mục, cài đặt & chạy local, biến môi trường, quy trình nhánh & push git, kiểm thử, deploy) và `CLAUDE.md` (cho agent: lệnh build/test/dev, quy ước code, file nào đặt ở đâu, quy trình nhánh/commit/push ở trên, checklist kiểm thử trước khi commit, ràng buộc UI của skill ui-ux-pro-max). Task 1 tạo cả hai bản khung; mỗi task sau **cập nhật** phần liên quan (lệnh mới, thư mục mới, biến env mới); Task 10 hoàn thiện.
 - Secrets chỉ qua biến môi trường (liệt kê ở `.env.example`): `MONGODB_URI, JWT_SECRET, APP_URL, TELEGRAM_BOT_TOKEN, TELEGRAM_BOT_USERNAME, TELEGRAM_WEBHOOK_SECRET, VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY, VAPID_SUBJECT, SHOPEE_AFFILIATE_APP_ID, SHOPEE_AFFILIATE_SECRET`. Web dùng `VITE_VAPID_PUBLIC_KEY`.
 
 ## Review Focus
@@ -98,6 +100,7 @@ e2e/                Playwright specs
 
 - [ ] **Step 1:** Clone `https://github.com/nextlevelbuilder/ui-ux-pro-max-skill.git` vào scratchpad (thư mục riêng, trống). Tìm thư mục chứa `SKILL.md` + `scripts/search.py` trong repo, đọc qua `scripts/search.py` trước khi chạy, copy nguyên thư mục đó vào `.claude/skills/ui-ux-pro-max/`. Xoá `SKILL.md` ở gốc.
 - [ ] **Step 2:** Từ `D:\notemipham` chạy `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "beauty cosmetics personal tracker mobile" --design-system --motion 7 --persist --tokens css -p "GlowShelf" --output-dir "D:/notemipham"`. Expected: tạo `design-system/glowshelf/MASTER.md` và `tokens.css`. Kiểm tra kết quả hợp với sản phẩm (beauty, pastel/soft, mobile); nếu lệch thì chạy lại 1 lần với `"beauty skincare wishlist app soft pastel"`. Chạy thêm `--stack react`, `--stack threejs` và in ra để tham khảo ở Task 6–8 (không persist).
+- [ ] **Step 2b:** Tạo `CLAUDE.md` và `README.md` bản khung theo mục "Tài liệu bắt buộc" ở Global Constraints (đủ các mục tiêu đề; phần chưa có code ghi "sẽ bổ sung ở Task N"). Phần Git workflow viết đầy đủ ngay từ đầu, kèm lệnh cụ thể (tạo nhánh, commit, push nhánh, merge `--no-ff`, push main, cách xem nhánh: `git branch -a`, `git log --oneline --graph --all`).
 - [ ] **Step 3:** Tạo root `package.json` (`"private": true`, `"workspaces": ["shared","server","web","worker"]`, scripts `test: vitest run`, `typecheck: tsc -b`), `tsconfig.base.json`, `vitest.workspace.ts`, `.gitignore` (node_modules, dist, .env*, !.env.example, .vercel, playwright-report), `.env.example` (đủ biến ở Global Constraints), workspace `shared` với `enums.ts`.
 - [ ] **Step 4:** `npm install -D typescript vitest` ở root; chạy `npm run typecheck`. Expected: exit 0.
 - [ ] **Step 5:** Commit `chore: scaffold monorepo, ui-ux-pro-max skill, design system`.
@@ -359,7 +362,8 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
 ### Task 10: E2E, kiểm tra chất lượng UI, deploy & tài liệu
 
 **Files:**
-- Create: `playwright.config.ts`, `e2e/main-flow.spec.ts`, `vercel.json`, `README.md`
+- Create: `playwright.config.ts`, `e2e/main-flow.spec.ts`, `vercel.json`
+- Modify: `README.md`, `CLAUDE.md` (hoàn thiện: mọi lệnh đã chạy thật, bảng biến môi trường, bảng "file nào ở đâu", checklist kiểm thử đầy đủ unit/e2e/Lighthouse/dry-run bot)
 - Modify: những chỗ UI cần sửa theo checklist
 
 **Interfaces:**
