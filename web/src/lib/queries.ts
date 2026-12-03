@@ -1,5 +1,5 @@
-import { MutationCache, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { LinkInput, LoginInput, ProductInput, RegisterInput, SettingsInput } from '@glowshelf/shared';
+import { keepPreviousData, MutationCache, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { LinkInput, LoginInput, ProductInput, ProductPatch, RegisterInput, SettingsInput } from '@glowshelf/shared';
 import { api, ApiError } from './api';
 import type {
   CalendarEventDTO,
@@ -81,6 +81,7 @@ export function useLogout() {
 export function useProducts(filters: ProductFilters = {}) {
   return useQuery({
     queryKey: ['products', filters],
+    placeholderData: keepPreviousData,
     queryFn: async () => {
       const p = new URLSearchParams();
       if (filters.status) p.set('status', filters.status);
@@ -135,7 +136,7 @@ export function useCreateProduct() {
 export function useUpdateProduct(id: string) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: Partial<ProductInput>) =>
+    mutationFn: (input: ProductPatch) =>
       api<{ product: ProductDTO }>(`/api/products/${id}`, { method: 'PATCH', json: input }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });

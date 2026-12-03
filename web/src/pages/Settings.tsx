@@ -143,6 +143,7 @@ export default function SettingsPage() {
 
   const connectTelegram = () =>
     linkToken.mutate(undefined, {
+      // Best effort: trình duyệt (iOS) có thể chặn; nút "Mở Telegram để kết nối" bên dưới là đường chính.
       onSuccess: ({ url }) => {
         window.open(url, '_blank', 'noopener,noreferrer');
       },
@@ -173,7 +174,20 @@ export default function SettingsPage() {
                 Không tạo được liên kết. Vui lòng thử lại.
               </p>
             )}
-            {linkToken.isSuccess && <p className="m-0 text-sm text-muted-foreground">Đã mở Telegram. Bấm “Start” với bot rồi quay lại đây và tải lại trang.</p>}
+            {linkToken.isSuccess && (
+              <div className="flex flex-col gap-sm">
+                <a
+                  href={linkToken.data.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-touch items-center justify-center gap-sm self-start rounded-md bg-primary px-lg font-semibold text-on-primary hover:opacity-90"
+                >
+                  <Send aria-hidden="true" className="size-5" />
+                  Mở Telegram để kết nối
+                </a>
+                <p className="m-0 text-sm text-muted-foreground">Bấm “Start” với bot trong Telegram, rồi quay lại đây và tải lại trang.</p>
+              </div>
+            )}
           </>
         )}
       </Section>

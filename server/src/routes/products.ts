@@ -5,6 +5,7 @@ import {
   linkInputSchema,
   parseProductUrl,
   productInputSchema,
+  productPatchSchema,
   type ParsedLink,
 } from '@glowshelf/shared';
 import { PriceSnapshot, Product, ProductLink } from '../models';
@@ -23,6 +24,55 @@ type LinkLean = {
   targetPrice?: number | null;
 };
 
+type LatestSnap = { originalPrice?: number; discountPct?: number };
+
+/** Gắn links (kèm originalPrice/discountPct từ snapshot mới nhất, 1 aggregate), bestPrice, onSale cho danh sách sản phẩm. */
+async function withLinks<P extends { _id: Types.ObjectId }>(userId: string, products: P[]) {
+  const ids = products.map((p) => p._id);
+  const links = (await ProductLink.find({ userId, productId: { $in: ids } }).lean()) as unknown as LinkLean[];
+
+  const latest = await PriceSnapshot.aggregate([
+    { $match: { linkId: { $in: links.map((l) => l._id) } } },
+    { $sort: { checkedAt: -1 } },
+    { $group: { _id: '$linkId', originalPrice: { $first: '$originalPrice' }, discountPct: { $first: '$discountPct' } } },
+  ]);
+  const snapOf = new Map<string, LatestSnap>(latest.map((s) => [String(s._id), s]));
+
+  const decorate = (l: LinkLean) => {
+    const snap = snapOf.get(String(l._id));
+    const orig = snap?.originalPrice;
+    const discountPct =
+      snap?.discountPct ??
+      (orig != null && l.lastPrice != null && orig > l.lastPrice ? Math.round(((orig - l.lastPrice) / orig) * 100) : undefined);
+    return {
+      ...l,
+      ...(orig != null ? { originalPrice: orig } : {}),
+      ...(discountPct != null ? { discountPct } : {}),
+    };
+  };
+  const onSaleLink = (l: LinkLean) => {
+    if (l.lastPrice == null) return false;
+    const orig = snapOf.get(String(l._id))?.originalPrice;
+    return (orig != null && orig > l.lastPrice) || (l.targetPrice != null && l.lastPrice <= l.targetPrice);
+  };
+
+  const byProduct = new Map<string, LinkLean[]>();
+  for (const l of links) {
+    const k = String(l.productId);
+    byProduct.set(k, [...(byProduct.get(k) ?? []), l]);
+  }
+  return products.map((p) => {
+    const ls = byProduct.get(String(p._id)) ?? [];
+    const prices = ls.map((l) => l.lastPrice).filter((x): x is number => typeof x === 'number');
+    return {
+      ...p,
+      links: ls.map(decorate),
+      bestPrice: prices.length ? Math.min(...prices) : undefined,
+      onSale: ls.some(onSaleLink),
+    };
+  });
+}
+
 export function productRoutes(deps: RouteDeps = {}) {
   const r = new Hono<{ Variables: { userId: string } }>();
   r.use('*', requireUser);
@@ -38,40 +88,7 @@ export function productRoutes(deps: RouteDeps = {}) {
       filter.$or = [{ name: rx }, { brand: rx }];
     }
     const products = await Product.find(filter).sort({ updatedAt: -1 }).lean();
-    const ids = products.map((p) => p._id);
-    const links = (await ProductLink.find({ userId, productId: { $in: ids } }).lean()) as unknown as LinkLean[];
-
-    // Snapshot mới nhất của mỗi link (để biết giá gốc).
-    const latest = await PriceSnapshot.aggregate([
-      { $match: { linkId: { $in: links.map((l) => l._id) } } },
-      { $sort: { checkedAt: -1 } },
-      { $group: { _id: '$linkId', originalPrice: { $first: '$originalPrice' } } },
-    ]);
-    const originalOf = new Map<string, number | undefined>(latest.map((s) => [String(s._id), s.originalPrice]));
-
-    const onSaleLink = (l: LinkLean) => {
-      if (l.lastPrice == null) return false;
-      const orig = originalOf.get(String(l._id));
-      return (orig != null && orig > l.lastPrice) || (l.targetPrice != null && l.lastPrice <= l.targetPrice);
-    };
-
-    const byProduct = new Map<string, LinkLean[]>();
-    for (const l of links) {
-      const k = String(l.productId);
-      byProduct.set(k, [...(byProduct.get(k) ?? []), l]);
-    }
-    return c.json({
-      products: products.map((p) => {
-        const ls = byProduct.get(String(p._id)) ?? [];
-        const prices = ls.map((l) => l.lastPrice).filter((x): x is number => typeof x === 'number');
-        return {
-          ...p,
-          links: ls,
-          bestPrice: prices.length ? Math.min(...prices) : undefined,
-          onSale: ls.some(onSaleLink),
-        };
-      }),
-    });
+    return c.json({ products: await withLinks(userId, products) });
   });
 
   r.post('/', async (c) => {
@@ -85,15 +102,23 @@ export function productRoutes(deps: RouteDeps = {}) {
     if (!isValidObjectId(id)) return c.json(notFound, 404);
     const product = await Product.findOne({ _id: id, userId: c.var.userId }).lean();
     if (!product) return c.json(notFound, 404);
-    const links = await ProductLink.find({ productId: id, userId: c.var.userId }).lean();
-    return c.json({ product: { ...product, links } });
+    const [dto] = await withLinks(c.var.userId, [product]);
+    return c.json({ product: dto });
   });
 
   r.patch('/:id', async (c) => {
     const id = c.req.param('id');
     if (!isValidObjectId(id)) return c.json(notFound, 404);
-    const input = productInputSchema.partial().parse(await c.req.json().catch(() => ({})));
-    const product = await Product.findOneAndUpdate({ _id: id, userId: c.var.userId }, { $set: input }, { returnDocument: 'after' });
+    const input = productPatchSchema.parse(await c.req.json().catch(() => ({})));
+    // null = xoá trường tuỳ chọn ($unset).
+    const $set: Record<string, unknown> = {};
+    const $unset: Record<string, 1> = {};
+    for (const [k, v] of Object.entries(input)) {
+      if (v === null) $unset[k] = 1;
+      else if (v !== undefined) $set[k] = v;
+    }
+    const update = { ...(Object.keys($set).length ? { $set } : {}), ...(Object.keys($unset).length ? { $unset } : {}) };
+    const product = await Product.findOneAndUpdate({ _id: id, userId: c.var.userId }, update, { returnDocument: 'after' });
     if (!product) return c.json(notFound, 404);
     return c.json({ product });
   });

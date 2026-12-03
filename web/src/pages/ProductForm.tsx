@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -165,6 +165,7 @@ export default function ProductForm() {
   const trimmed = url.trim();
   const platform = trimmed ? detectPlatform(trimmed) : null;
 
+  const createdId = useRef<string | null>(null);
   const create = useMutation({
     mutationFn: async (v: FormValues) => {
       const input = {
@@ -175,9 +176,14 @@ export default function ProductForm() {
         ...(v.imageUrl.trim() && { imageUrl: v.imageUrl.trim() }),
         ...(v.notes.trim() && { notes: v.notes.trim() }),
       };
-      const { product: created } = await api<{ product: { _id: string } }>('/api/products', { method: 'POST', json: input });
+      // Giữ id sản phẩm đã tạo: nếu POST link lỗi, bấm thử lại chỉ POST lại link (không tạo trùng sản phẩm).
+      if (!createdId.current) {
+        const { product: created } = await api<{ product: { _id: string } }>('/api/products', { method: 'POST', json: input });
+        createdId.current = created._id;
+      }
+      const productId = createdId.current;
       if (v.url.trim()) {
-        await api(`/api/products/${created._id}/links`, {
+        await api(`/api/products/${productId}/links`, {
           method: 'POST',
           json: {
             url: v.url.trim(),
@@ -187,7 +193,7 @@ export default function ProductForm() {
           },
         });
       }
-      return created._id;
+      return productId;
     },
     onSettled: () => qc.invalidateQueries({ queryKey: ['products'] }),
   });
@@ -202,11 +208,12 @@ export default function ProductForm() {
       if (editing && id) {
         await update.mutateAsync({
           name: v.name.trim(),
-          brand: v.brand.trim() || undefined,
+          // null = xoá trường (server $unset); undefined sẽ bị JSON bỏ nên không xoá được.
+          brand: v.brand.trim() || null,
           category: v.category,
           status: v.status,
-          imageUrl: v.imageUrl.trim() || undefined,
-          notes: v.notes.trim() || undefined,
+          imageUrl: v.imageUrl.trim() || null,
+          notes: v.notes.trim() || null,
         });
         navigate(`/sp/${id}`);
       } else {
@@ -214,7 +221,13 @@ export default function ProductForm() {
         navigate(`/sp/${newId}`);
       }
     } catch (e) {
-      setSubmitError(e instanceof ApiError && e.status === 400 ? 'Thông tin chưa hợp lệ, vui lòng kiểm tra lại.' : 'Không lưu được. Vui lòng thử lại.');
+      setSubmitError(
+        createdId.current
+          ? 'Đã lưu sản phẩm nhưng chưa thêm được link. Bấm lưu để thử lại, hoặc thêm link sau trong trang chi tiết.'
+          : e instanceof ApiError && e.status === 400
+            ? 'Thông tin chưa hợp lệ, vui lòng kiểm tra lại.'
+            : 'Không lưu được. Vui lòng thử lại.',
+      );
     }
   });
 

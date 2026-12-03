@@ -30,7 +30,16 @@ self.addEventListener('push', (event) => {
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close();
-  const url = new URL((event.notification.data as { url?: string } | undefined)?.url ?? '/tu-do', self.location.origin).href;
+  // Chỉ mở URL cùng origin; mọi URL ngoài (payload bị giả mạo) quay về /tu-do.
+  const raw = (event.notification.data as { url?: string } | undefined)?.url;
+  let target = new URL('/tu-do', self.location.origin);
+  try {
+    const u = new URL(raw ?? '/tu-do', self.location.origin);
+    if (u.origin === self.location.origin) target = u;
+  } catch {
+    /* giữ /tu-do */
+  }
+  const url = target.href;
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
       for (const c of clients) {

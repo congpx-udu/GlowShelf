@@ -91,6 +91,10 @@ export default function Shelf() {
         </div>
       </div>
 
+      <div className="-my-sm h-1 overflow-hidden rounded-full" aria-hidden="true">
+        {products.isPlaceholderData && <div className="h-full w-full animate-pulse rounded-full bg-primary" />}
+      </div>
+
       {products.isPending ? (
         <ul className={GRID} aria-busy="true" aria-label="Đang tải sản phẩm">
           {Array.from({ length: 8 }, (_, i) => (
@@ -128,7 +132,7 @@ export default function Shelf() {
           )}
         </div>
       ) : (
-        <ul className={GRID}>
+        <ul className={GRID} aria-busy={products.isPlaceholderData || undefined}>
           <AnimatePresence mode="popLayout">
             {products.data.map((p) => (
               <ProductCard key={p._id} product={p} />
