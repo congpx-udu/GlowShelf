@@ -8,7 +8,12 @@ const cache: Cache = (g.__glowshelfMongo ??= {});
 export async function connectDb(uri: string | undefined = process.env.MONGODB_URI): Promise<typeof mongoose> {
   if (cache.conn) return cache.conn;
   if (!uri) throw new Error('MONGODB_URI is not set');
-  cache.promise ??= mongoose.connect(uri, { bufferCommands: false }).catch((err) => {
+  cache.promise ??= mongoose.connect(uri, {
+    bufferCommands: false,
+    // Không treo đến timeout của Function khi Atlas không tới được; pool nhỏ cho serverless.
+    serverSelectionTimeoutMS: 8000,
+    maxPoolSize: 10,
+  }).catch((err) => {
     cache.promise = undefined;
     throw err;
   });

@@ -4,7 +4,8 @@ import { PushSubscription } from '../models/index.ts';
 import { requireUser } from '../auth/session.ts';
 
 const subscribeSchema = z.object({
-  endpoint: z.url(),
+  // Push service thật luôn là https; chặn http/javascript:/file: (bot sẽ POST tới endpoint này).
+  endpoint: z.url({ protocol: /^https$/ }),
   keys: z.object({ p256dh: z.string().min(1), auth: z.string().min(1) }),
 });
 const unsubscribeSchema = z.object({ endpoint: z.string().min(1) });

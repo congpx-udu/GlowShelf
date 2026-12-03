@@ -17,9 +17,11 @@ export function telegramRoutes(send: SendTelegram) {
   const r = new Hono<{ Variables: { userId: string } }>();
 
   r.post('/link-token', requireUser, async (c) => {
+    const bot = process.env.TELEGRAM_BOT_USERNAME?.trim();
+    if (!bot) return c.json({ error: 'telegram-not-configured' }, 503);
     const token = randomBytes(24).toString('base64url');
     await User.updateOne({ _id: c.var.userId }, { $set: { telegramLinkToken: token } });
-    return c.json({ url: `https://t.me/${process.env.TELEGRAM_BOT_USERNAME ?? ''}?start=${token}` });
+    return c.json({ url: `https://t.me/${bot}?start=${token}` });
   });
 
   r.delete('/link', requireUser, async (c) => {

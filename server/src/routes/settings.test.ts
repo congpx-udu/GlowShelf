@@ -53,4 +53,14 @@ describe('settings routes', () => {
     expect((await call(cookie, 'POST', '/api/push/unsubscribe', { endpoint: body.endpoint })).status).toBe(204);
     expect(await PushSubscription.countDocuments({ endpoint: body.endpoint })).toBe(0);
   });
+
+  it('push subscribe chỉ nhận endpoint https:', async () => {
+    const cookie = await registerAndLogin(app);
+    const keys = { p256dh: 'k', auth: 'a' };
+    for (const endpoint of ['http://push.example.com/abc', 'ftp://push.example.com/abc', 'javascript:alert(1)', 'file:///etc/passwd']) {
+      expect((await call(cookie, 'POST', '/api/push/subscribe', { endpoint, keys })).status).toBe(400);
+    }
+    expect(await PushSubscription.countDocuments({})).toBe(0);
+    expect((await call(cookie, 'POST', '/api/push/subscribe', { endpoint: 'https://fcm.googleapis.com/fcm/send/x', keys })).status).toBe(201);
+  });
 });
