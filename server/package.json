@@ -9,7 +9,10 @@
     "dev": "tsx --env-file-if-exists=../.env src/dev.ts"
   },
   "exports": {
-    ".": "./src/app.ts"
+    ".": "./src/app.ts",
+    "./models": "./src/models/index.ts",
+    "./db": "./src/db.ts",
+    "./telegram": "./src/lib/telegram.ts"
   },
   "devDependencies": {
     "@types/node": "^26.6.11",

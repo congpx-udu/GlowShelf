@@ -7,11 +7,13 @@
   "workspaces": [
     "shared",
     "server",
-    "web"
+    "web",
+    "worker"
   ],
   "scripts": {
     "test": "vitest run --passWithNoTests",
-    "typecheck": "tsc -b && npm run typecheck -w web"
+    "typecheck": "tsc -b && npm run typecheck -w web",
+    "bot": "node --import tsx worker/src/run.ts"
   },
   "devDependencies": {
     "typescript": "^7.0.2",

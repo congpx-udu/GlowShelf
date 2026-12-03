@@ -7,16 +7,17 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | Lệnh | Tác dụng |
 |------|----------|
 | `npm install` | Cài dependencies cho mọi workspace |
-| `npm run typecheck` | `tsc -b` (shared, server) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
-| `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`: shared, server, web) |
+| `npm run typecheck` | `tsc -b` (shared, server, worker) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
+| `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`: shared, server, web, worker) |
 | `npx vitest run server` | Chỉ test server (mongodb-memory-server; cần mạng lần đầu để tải mongod) |
 | `npx vitest run web` | Chỉ test web (jsdom + Testing Library) |
 | `npm run dev -w server` | API dev ở `http://localhost:3000` (`server/src/dev.ts`, đọc `.env` ở gốc nếu có; cần `MONGODB_URI`, `JWT_SECRET`) |
 | `npm run dev -w web` | Vite dev ở `http://localhost:5173`, proxy `/api` -> `localhost:3000` (chạy cùng lúc với server) |
 | `npm run build -w web` | Typecheck web + build production vào `web/dist` |
-| `npm run worker` | Sẽ bổ sung ở Task 9 |
+| `npm run bot` | Bot giá 1 lượt (`node --import tsx worker/src/run.ts`); `npm run bot -- --dry-run` không ghi DB, không gửi |
+| `npx vitest run worker` | Chỉ test worker (mongodb-memory-server cho `run`/`webpush`) |
 
-Workspaces hiện có: `shared`, `server`, `web`. Task sau thêm `worker` vào `workspaces` trong `package.json` khi thư mục của chúng được tạo (npm báo lỗi nếu liệt kê workspace chưa tồn tại), đồng thời thêm project tương ứng vào `vitest.config.ts` và `references` vào `tsconfig.json`.
+Workspaces: `shared`, `server`, `web`, `worker`. Workspace mới phải thêm vào `workspaces` trong `package.json`, project trong `vitest.config.ts` và `references` trong `tsconfig.json`.
 
 ## Quy ước code
 
@@ -113,3 +114,13 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
   - Không tải asset ngoài (HDR, glb, font) lúc chạy; không dùng drei `<Environment>` (kéo loader HDR/EXR/gainmap). Không có hex thô: màu lấy qua `readPalette()`.
   - Lưới: vật thể chính 40 cạnh, chi tiết 24. Nghiêng theo chuột (pointerType mouse) hoặc `deviceorientation` chỉ khi trình duyệt không bắt xin quyền (iOS bỏ qua, không bao giờ prompt).
 - Suspense của trang lazy nằm trong `AppShell` quanh `<Outlet />` (nav không nháy khi tải chunk). `countdown()` dùng chung ở `lib/sale.ts`.
+
+## Bot giá / worker (Task 9)
+- `worker/src/rules.ts`: `evaluatePrice` (ưu tiên `target-hit` rồi `price-drop`; giá <= 0 không bao giờ báo), `shouldNotify` (24h hoặc giá thấp hơn), `inQuietHours` (vắt qua nửa đêm; start == end = tắt), `dateInZone`, `addDays`.
+- `worker/src/sources/shopeeAffiliate.ts`: `signShopeeRequest`, `fetchShopeePrice(ref, cfg, fetchImpl)`, type `PriceResult`. Không bao giờ ném lỗi, không log secret; id phải là số (chèn thẳng vào query GraphQL).
+- `worker/src/sources/tiktok.ts`: `extractTiktokPrice(html)` (thuần, test bằng fixture `__fixtures__/tiktok-*.html`), `fetchTiktokPrice(url)` import `playwright` **lười** (test/Shopee-only không cần trình duyệt), `closeTiktokBrowser()`.
+- `worker/src/notify/webpush.ts`: `sendPushToUser(userId, {title, body, url, image?}, deps?)`; 404/410 -> xoá subscription, lỗi khác log rồi đi tiếp. `url` của push là đường dẫn cùng origin (`/sp/<productId>`, `/lich-sale`); nút Telegram dùng `offerLink` affiliate hoặc URL link (sale-event: `APP_URL/lich-sale`).
+- `worker/src/run.ts`: `runBot({ dryRun, now?, deps? })` (deps tiêm được: `fetchShopee`, `fetchTiktok`, `sendTelegram`, `sendPush`, `sleep`, `log`, `appUrl`) và CLI. Telegram dùng `sendTelegram` từ `@glowshelf/server/telegram` (không viết sender thứ hai).
+- Worker import server qua subpath nhẹ, **không** import `@glowshelf/server` (nạp cả Hono app): `@glowshelf/server/models` (models + `connectDb`/`disconnectDb`), `@glowshelf/server/db`, `@glowshelf/server/telegram`. Test DB dùng `worker/src/test/memoryDb.ts`.
+- Bất biến (Review Focus 2, 5): fetch không `ok` -> không snapshot, không đổi `lastPrice`/`lowestPrice`, không báo, chỉ `trackStatus` (`blocked`, hoặc `unsupported` khi Shopee thiếu env, log 1 lần/lượt). `min30d` tính TRƯỚC khi ghi snapshot mới và bỏ qua chuỗi snapshot mới nhất có giá <= giá hiện tại chưa được báo (ghi sau lần báo gần nhất), để price-drop gặp giờ im lặng hoặc gửi lỗi vẫn được báo ở lượt sau (`baselineMin30d` trong `run.ts`). Dedupe: `Notification` mới nhất theo (user, link) cho target-hit/price-drop; theo (user, `eventDate`) cho sale-event. Giờ im lặng: không gửi, không ghi `Notification`. Chỉ ghi `Notification` khi ít nhất 1 kênh gửi thành công.
+- Workflow `.github/workflows/price-bot.yml`: Node 22, `npm ci`, `npx playwright install --with-deps chromium`, `npm run bot`, secrets `MONGODB_URI, TELEGRAM_BOT_TOKEN, VAPID_*, SHOPEE_AFFILIATE_*, APP_URL`.
