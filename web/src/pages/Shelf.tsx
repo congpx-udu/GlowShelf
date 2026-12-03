@@ -1,9 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence } from 'motion/react';
-import { PackageOpen, Plus, Search, SearchX } from 'lucide-react';
+import { Plus, Search, SearchX } from 'lucide-react';
 import { CATEGORIES, PRODUCT_STATUSES, type Category, type ProductStatus } from '@glowshelf/shared';
 import { Button } from '../components/Button';
+import { EmptyShelfArt } from '../components/EmptyShelfArt';
 import { ProductCard, ProductCardSkeleton } from '../components/ProductCard';
 import { CATEGORY_LABELS, STATUS_LABELS } from '../lib/labels';
 import { useProducts } from '../lib/queries';
@@ -110,11 +111,7 @@ export default function Shelf() {
         </div>
       ) : products.data.length === 0 ? (
         <div className="flex flex-col items-center gap-md rounded-lg border border-dashed border-border-strong bg-card p-2xl text-center">
-          {filtering ? (
-            <SearchX aria-hidden="true" className="size-12 text-muted-foreground" />
-          ) : (
-            <PackageOpen aria-hidden="true" className="size-12 text-muted-foreground" />
-          )}
+          {filtering ? <SearchX aria-hidden="true" className="size-12 text-muted-foreground" /> : <EmptyShelfArt />}
           <p className="m-0 text-lg font-semibold text-foreground">
             {filtering ? 'Không tìm thấy sản phẩm phù hợp' : 'Tủ đồ của bạn còn trống'}
           </p>

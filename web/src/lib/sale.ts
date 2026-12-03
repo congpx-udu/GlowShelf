@@ -37,3 +37,10 @@ export function formatDateVi(date: string): string {
   const [y, m, d] = date.split('-');
   return `${d}/${m}/${y}`;
 }
+
+/** "Hôm nay" / "Ngày mai" / "Còn N ngày". */
+export function countdown(days: number): string {
+  if (days <= 0) return 'Hôm nay';
+  if (days === 1) return 'Ngày mai';
+  return `Còn ${days} ngày`;
+}

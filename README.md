@@ -38,7 +38,7 @@ React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanSt
 ```
 shared/            Zod schemas, enums, parser URL, tiện ích giá & lịch sale (dùng chung)
 server/            API Hono + Mongoose: app, db, models, auth/session, routes (auth, products, links)
-web/               Vite + React + Tailwind v4: `src/lib` (api, queries), `src/components`, `src/pages`, `src/styles` (tokens). Trang: Tủ đồ (`/tu-do`), Thêm/Sửa 3 bước (`/them`, `/sp/:id/sua`), Chi tiết + biểu đồ giá (`/sp/:id`), Lịch sale (`/lich-sale`), Cài đặt (`/cai-dat`); service worker `src/sw.ts` (PWA, Web Push); icon PWA sinh bằng `npm run gen:icons -w web`
+web/               Vite + React + Tailwind v4: `src/lib` (api, queries), `src/components`, `src/pages`, `src/styles` (tokens). Landing công khai (`/`, hero 3D + lịch sale sắp tới); 3D ở `src/three` (React Three Fiber, chunk lazy riêng `three-*.js`). Trang: Tủ đồ (`/tu-do`), Thêm/Sửa 3 bước (`/them`, `/sp/:id/sua`), Chi tiết + biểu đồ giá (`/sp/:id`), Lịch sale (`/lich-sale`), Cài đặt (`/cai-dat`); service worker `src/sw.ts` (PWA, Web Push); icon PWA sinh bằng `npm run gen:icons -w web`
 worker/            Bot giá + luật thông báo (sẽ bổ sung ở Task 9)
 api/               Điểm vào Vercel Functions: `api/[...route].ts` (Hono qua `getRequestListener`)
 e2e/               Playwright specs (sẽ bổ sung ở Task 10)
@@ -125,6 +125,7 @@ Không commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpow
 - `npm run typecheck` và `npm test` (hiện có). Test của `shared`: `enums`, `parseUrl`, `price`, `saleCalendar` (`shared/src/*.test.ts`).
 - Test server: `server/src/routes/auth.test.ts` (mongodb-memory-server, cần `JWT_SECRET` do vitest config đặt sẵn); route products/links bổ sung ở Task 4-5.
 - Test worker + `npm run worker -- --dry-run`: sẽ bổ sung ở Task 9.
+- Test web: `npx vitest run web` (gồm `web/src/three/useCanRender3D.test.ts`: tắt 3D khi không có WebGL / máy <= 2 nhân, dừng animation khi `prefers-reduced-motion`, DPR thấp hơn dưới 768px).
 - Playwright e2e (iPhone, iPad, desktop) và Lighthouse: sẽ bổ sung ở Task 10.
 
 ## Deploy

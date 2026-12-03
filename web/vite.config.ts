@@ -13,7 +13,8 @@ export default defineConfig({
       filename: 'sw.ts',
       registerType: 'autoUpdate',
       injectRegister: 'auto',
-      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,ico}'] },
+      // Chunk three.js (~245 kB gzip) không precache: chỉ máy dựng được 3D mới tải; offline thì hero dùng ảnh tĩnh.
+      injectManifest: { globPatterns: ['**/*.{js,css,html,png,svg,ico}'], globIgnores: ['**/three-*.js'] },
       devOptions: { enabled: false },
       manifest: {
         name: 'GlowShelf',
@@ -34,6 +35,15 @@ export default defineConfig({
       },
     }),
   ],
+  build: {
+    rolldownOptions: {
+      output: {
+        // Chunk chung của HeroScene/MiniBottle chứa three.js: đặt tên "three-*" cho dễ nhận (bundle chính không import nó).
+        chunkFileNames: (chunk) =>
+          chunk.moduleIds.some((id) => /node_modules[\/]three[\/]/.test(id)) ? 'assets/three-[hash].js' : 'assets/[name]-[hash].js',
+      },
+    },
+  },
   server: {
     port: 5173,
     proxy: { '/api': 'http://localhost:3000' },

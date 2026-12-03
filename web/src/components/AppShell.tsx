@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { LogOut } from 'lucide-react';
@@ -5,6 +6,12 @@ import { BottomNav } from './BottomNav';
 import { Sidebar } from './Sidebar';
 import { DESKTOP_QUERY, useMediaQuery } from '../lib/useMediaQuery';
 import { useLogout } from '../lib/queries';
+
+const pageFallback = (
+  <div role="status" aria-busy="true" className="grid min-h-64 place-items-center text-muted-foreground">
+    Đang tải…
+  </div>
+);
 
 function MobileHeader() {
   const logout = useLogout();
@@ -39,7 +46,9 @@ export function AppShell() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduce ? 0 : 0.22, ease: 'easeOut' }}
         >
-          <Outlet />
+          <Suspense fallback={pageFallback}>
+            <Outlet />
+          </Suspense>
         </motion.div>
       </main>
       {!isDesktop && <BottomNav />}

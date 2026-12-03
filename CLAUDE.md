@@ -101,3 +101,15 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - `createApp({ fetchImpl?, sendTelegram? })`. Routes: `routes/calendar.ts` (`todayVn()` = ngày VN; `days` kẹp 1-366, mặc định 60), `settings.ts`, `push.ts`, `telegram.ts`. Sale có sẵn tính từ `@glowshelf/shared`, `SaleEvent` model chỉ chứa sự kiện riêng của user.
 - `server/src/lib/telegram.ts` là sender thật duy nhất (`sendTelegram(chatId, {text, photoUrl?, buttonUrl?}, token?)`), export từ `@glowshelf/server`; worker (Task 9) import lại, không viết bản thứ hai. Không log/đưa token vào lỗi.
 - Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` (so sánh constant-time; chưa đặt -> webhook 401). Đặt webhook: `setWebhook?url=$APP_URL/api/telegram/webhook&secret_token=$TELEGRAM_WEBHOOK_SECRET`.
+
+## Landing & 3D (Task 8)
+- Landing công khai `web/src/pages/Landing.tsx`: hero + 3 khối tính năng (Framer Motion `whileInView`, stagger 80ms, ease power2.out ~ `[0.33,1,0.68,1]`) + lịch sale sắp tới (tính bằng `upcomingSaleEvents(todayVn(), 60)` từ `@glowshelf/shared`, không gọi API) + CTA + footer. `useMe()` có user -> hiện "Vào tủ đồ" thay CTA đăng ký/đăng nhập.
+- Cảnh 3D ở `web/src/three/`: `HeroScene.tsx` (default export, lazy), `MiniBottle.tsx` (lazy, empty state tủ đồ), `CosmeticModels.tsx` (serum/son/nước hoa dựng từ primitive, `MeshPhysicalMaterial` transmission/iridescence/clearcoat), `SceneCanvas.tsx` (Canvas dùng chung), `Studio.tsx` (đèn + environment PMREM thủ tục), `palette.ts` (đọc màu token CSS lúc chạy), `useCanRender3D.ts`.
+- Bao quanh ở `components/HeroVisual.tsx` (SVG fallback cùng bố cục, khung `aspect-square` cố định -> không CLS, crossfade khi khung 3D đầu tiên vẽ xong) và `components/EmptyShelfArt.tsx`; `SceneErrorBoundary` nuốt lỗi WebGL/tải chunk, giữ ảnh tĩnh.
+- Quy tắc hiệu năng 3D (bắt buộc):
+  - Chỉ import `three`/`@react-three/*` trong `web/src/three/*` và chỉ qua `React.lazy`; bundle chính không được import chúng (kiểm tra `npm run build -w web`: phải có chunk `three-*.js`, `index-*.js` không import nó). Chunk `three-*.js` bị loại khỏi precache SW (`globIgnores` trong `vite.config.ts`).
+  - Bật 3D chỉ khi `useCanRender3D().enabled`; `dpr` lấy từ hook (`[1,1.5]` < 768px); tải hero 3D sau `useIdle()`.
+  - `SceneCanvas`: `frameloop="never"` khi ngoài viewport/tab ẩn, `"demand"` khi `prefers-reduced-motion` (không Float, không nghiêng), `"always"` còn lại.
+  - Không tải asset ngoài (HDR, glb, font) lúc chạy; không dùng drei `<Environment>` (kéo loader HDR/EXR/gainmap). Không có hex thô: màu lấy qua `readPalette()`.
+  - Lưới: vật thể chính 40 cạnh, chi tiết 24. Nghiêng theo chuột (pointerType mouse) hoặc `deviceorientation` chỉ khi trình duyệt không bắt xin quyền (iOS bỏ qua, không bao giờ prompt).
+- Suspense của trang lazy nằm trong `AppShell` quanh `<Outlet />` (nav không nháy khi tải chunk). `countdown()` dùng chung ở `lib/sale.ts`.
