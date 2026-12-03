@@ -1,8 +1,8 @@
 import { Hono } from 'hono';
 import { isValidObjectId } from 'mongoose';
 import { z } from 'zod';
-import { PriceSnapshot, ProductLink } from '../models';
-import { requireUser } from '../auth/session';
+import { PriceSnapshot, ProductLink } from '../models/index.ts';
+import { requireUser } from '../auth/session.ts';
 
 const notFound = { error: 'not-found' } as const;
 

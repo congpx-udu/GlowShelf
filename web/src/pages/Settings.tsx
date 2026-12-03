@@ -15,6 +15,10 @@ import {
   useTelegramUnlink,
   useUpdateSettings,
 } from '../lib/queries';
+import { setupZodVi } from '../lib/zodVi';
+
+// Thông báo validate tiếng Việt: gọi ở mọi trang có form (zod nằm trong chunk lazy, không ở bundle chính).
+setupZodVi();
 
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, 'Nhập giờ dạng HH:mm');
 const prefsSchema = z.object({

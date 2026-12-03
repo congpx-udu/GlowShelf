@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatVnd, parseVndPrice } from './price';
+import { formatVnd, parseVndPrice } from './price.ts';
 
 describe('parseVndPrice', () => {
   it('parses vietnamese strings', () => {

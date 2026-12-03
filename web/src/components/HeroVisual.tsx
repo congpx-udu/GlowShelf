@@ -1,9 +1,12 @@
 import { lazy, Suspense, useState } from 'react';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
+import { useFirstInteraction } from '../lib/useFirstInteraction';
 import { useIdle } from '../lib/useIdle';
-import { useCanRender3D } from '../three/useCanRender3D';
+import { useMediaQuery } from '../lib/useMediaQuery';
+import { MOBILE_QUERY, useCanRender3D } from '../three/useCanRender3D';
 
 // three.js + R3F nằm trong chunk riêng, chỉ tải khi trình duyệt rảnh và thiết bị đủ khả năng.
+// Mobile (< 768px): đợi thêm tương tác đầu tiên (chạm/cuộn) -> first load không phải tải + parse ~1 MB JS (Lighthouse mobile).
 const HeroScene = lazy(() => import('../three/HeroScene'));
 
 /**
@@ -50,11 +53,13 @@ export function HeroIllustration() {
 export function HeroVisual({ className = '' }: { className?: string }) {
   const { enabled, dpr, animate } = useCanRender3D();
   const idle = useIdle();
+  const isMobile = useMediaQuery(MOBILE_QUERY);
+  const interacted = useFirstInteraction(isMobile);
   const [ready, setReady] = useState(false);
 
   return (
     <div className={`relative mx-auto aspect-square w-full max-w-[32rem] ${className}`}>
-      {enabled && idle && (
+      {enabled && idle && interacted && (
         <SceneErrorBoundary>
           <Suspense fallback={null}>
             <HeroScene dpr={dpr} animate={animate} onReady={() => setReady(true)} />

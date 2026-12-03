@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALERT_TYPES, CATEGORIES, PLATFORMS, PRODUCT_STATUSES, TRACK_STATUSES } from './enums';
+import { ALERT_TYPES, CATEGORIES, PLATFORMS, PRODUCT_STATUSES, TRACK_STATUSES } from './enums.ts';
 
 describe('enums', () => {
   it('khớp Global Constraints', () => {

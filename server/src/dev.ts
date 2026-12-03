@@ -1,7 +1,7 @@
 import { serve } from '@hono/node-server';
-import { createApp } from './app';
-import { connectDb, disconnectDb } from './db';
-import { applyDevDefaults, warnDevDefaults } from './dev/devEnv';
+import { createApp } from './app.ts';
+import { connectDb, disconnectDb } from './db.ts';
+import { applyDevDefaults, warnDevDefaults } from './dev/devEnv.ts';
 
 // Server dev cục bộ: web (Vite, port 5173) proxy /api -> http://localhost:3000.
 // `--local` (npm run dev:local): LUÔN dùng Mongo nhúng lưu ở .data/mongo (bỏ qua MONGODB_URI, để tài khoản demo
@@ -9,14 +9,23 @@ import { applyDevDefaults, warnDevDefaults } from './dev/devEnv';
 // Dùng DB thật (MONGODB_URI) thì chạy `npm run dev -w server`.
 const port = Number(process.env.PORT ?? 3000);
 const local = process.argv.includes('--local');
+// `--memory` (npm run e2e:api, dùng cho Playwright): Mongo nhúng IN-MEMORY, thư mục tạm, xoá khi tắt -> mỗi lần chạy e2e
+// là DB trống, không đụng .data/mongo hay MONGODB_URI. Không seed demo.
+const memory = process.argv.includes('--memory');
 
 warnDevDefaults(applyDevDefaults());
 
 let uri = process.env.MONGODB_URI;
 let stopMongo: (() => Promise<void>) | undefined;
-if (local) {
+if (memory) {
+  const { MongoMemoryServer } = await import('mongodb-memory-server');
+  const mongod = await MongoMemoryServer.create();
+  console.log('[dev:memory] Mongo in-memory (DB trống, xoá khi tắt).');
+  uri = mongod.getUri('glowshelf-e2e');
+  stopMongo = async () => void (await mongod.stop());
+} else if (local) {
   if (uri) console.log('[dev:local] Bỏ qua MONGODB_URI, dùng Mongo nhúng (.data/mongo). DB thật: `npm run dev -w server`.');
-  const { startLocalMongo } = await import('./dev/localMongo');
+  const { startLocalMongo } = await import('./dev/localMongo.ts');
   const mongo = await startLocalMongo();
   console.log(`[dev:local] Mongo: ${mongo.source}`);
   uri = mongo.uri;
@@ -40,7 +49,7 @@ try {
   await connectDb(uri);
 
   if (local) {
-    const { DEMO_EMAIL, DEMO_PASSWORD, seedDemo } = await import('./dev/seedDemo');
+    const { DEMO_EMAIL, DEMO_PASSWORD, seedDemo } = await import('./dev/seedDemo.ts');
     const r = await seedDemo();
     if (r.userCreated || r.productsCreated || r.eventsCreated) {
       console.log(`[dev:local] Đã tạo dữ liệu demo: +${r.productsCreated} sản phẩm, +${r.eventsCreated} sự kiện.`);

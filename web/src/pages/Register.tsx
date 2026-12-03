@@ -4,10 +4,14 @@ import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { registerSchema, type RegisterInput } from '@glowshelf/shared';
 import { CircleAlert } from 'lucide-react';
 import { Button } from '../components/Button';
-import { Field } from '../components/Field';
+import { Field, PasswordField } from '../components/Field';
 import { AuthLayout } from '../components/AuthLayout';
 import { ApiError } from '../lib/api';
 import { useMe, useRegister } from '../lib/queries';
+import { setupZodVi } from '../lib/zodVi';
+
+// Thông báo validate tiếng Việt: gọi ở mọi trang có form (zod nằm trong chunk lazy, không ở bundle chính).
+setupZodVi();
 
 export default function Register() {
   const navigate = useNavigate();
@@ -52,9 +56,8 @@ export default function Register() {
           error={errors.email?.message}
           {...register('email')}
         />
-        <Field
+        <PasswordField
           label="Mật khẩu (tối thiểu 8 ký tự)"
-          type="password"
           autoComplete="new-password"
           error={errors.password?.message}
           {...register('password')}

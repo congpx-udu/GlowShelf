@@ -1,6 +1,6 @@
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { CloudOff, Loader2 } from 'lucide-react';
-import { useMe } from '../lib/queries';
+import { didUserLogOut, useMe } from '../lib/queries';
 import { LogoMark } from './Logo';
 
 export function RequireAuth() {
@@ -33,6 +33,8 @@ export function RequireAuth() {
     );
   }
   if (!me.data) {
+    // Tự đăng xuất -> về Landing; hết phiên -> đăng nhập lại rồi quay về trang đang xem.
+    if (didUserLogOut()) return <Navigate to="/" replace />;
     return <Navigate to={`/login?next=${encodeURIComponent(pathname + search)}`} replace />;
   }
   return <Outlet />;

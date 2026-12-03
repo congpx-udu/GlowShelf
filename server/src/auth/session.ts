@@ -5,6 +5,15 @@ import { createMiddleware } from 'hono/factory';
 export const SESSION_COOKIE = 'gs_session';
 export const SESSION_MAX_AGE = 60 * 60 * 24 * 30;
 
+/**
+ * Cookie phiên luôn `Secure`. Ngoại lệ duy nhất: server e2e (`npm run e2e:api`, http://localhost) đặt
+ * `E2E_INSECURE_COOKIE=1`, vì Playwright WebKit trên Windows không lưu cookie `Secure` qua http. Không bao giờ có
+ * hiệu lực khi `NODE_ENV=production` hoặc chạy trên Vercel (`VERCEL` được Vercel đặt sẵn, kể cả bản Preview).
+ */
+export function sessionCookieSecure(env: NodeJS.ProcessEnv = process.env): boolean {
+  return !(env.E2E_INSECURE_COOKIE === '1' && env.NODE_ENV !== 'production' && !env.VERCEL);
+}
+
 function secret(): Uint8Array {
   const s = process.env.JWT_SECRET;
   if (!s) throw new Error('JWT_SECRET is not set');

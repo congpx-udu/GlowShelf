@@ -1,6 +1,6 @@
-import { connectDb, disconnectDb } from '../db';
-import { canSeedUri, startLocalMongo } from './localMongo';
-import { DEMO_EMAIL, DEMO_PASSWORD, seedDemo } from './seedDemo';
+import { connectDb, disconnectDb } from '../db.ts';
+import { canSeedUri, startLocalMongo } from './localMongo.ts';
+import { DEMO_EMAIL, DEMO_PASSWORD, seedDemo } from './seedDemo.ts';
 
 // npm run seed:demo: mặc định seed vào Mongo nhúng của dev:local (.data/mongo).
 // Có MONGODB_URI thì chỉ cho phép host loopback; DB từ xa (Atlas...) cần ALLOW_REMOTE_SEED=1 rõ ràng,

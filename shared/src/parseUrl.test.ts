@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { InvalidUrlError, parseProductUrl } from './parseUrl';
+import { InvalidUrlError, parseProductUrl } from './parseUrl.ts';
 
 describe('parseProductUrl', () => {
   it('parses shopee slug url', () => {

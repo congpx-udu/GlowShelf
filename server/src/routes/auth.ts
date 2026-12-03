@@ -3,8 +3,8 @@ import type { Context } from 'hono';
 import { deleteCookie, setCookie } from 'hono/cookie';
 import bcrypt from 'bcryptjs';
 import { loginSchema, registerSchema } from '@glowshelf/shared';
-import { User } from '../models';
-import { SESSION_COOKIE, SESSION_MAX_AGE, requireUser, signSession } from '../auth/session';
+import { User } from '../models/index.ts';
+import { SESSION_COOKIE, SESSION_MAX_AGE, requireUser, sessionCookieSecure, signSession } from '../auth/session.ts';
 
 const publicUser = (u: { _id: unknown; email: string; name: string }) => ({
   id: String(u._id),
@@ -15,7 +15,7 @@ const publicUser = (u: { _id: unknown; email: string; name: string }) => ({
 async function startSession(c: Context, userId: string) {
   setCookie(c, SESSION_COOKIE, await signSession(userId), {
     httpOnly: true,
-    secure: true,
+    secure: sessionCookieSecure(),
     sameSite: 'Lax',
     path: '/',
     maxAge: SESSION_MAX_AGE,
@@ -54,7 +54,7 @@ authRoutes.post('/login', async (c) => {
 });
 
 authRoutes.post('/logout', (c) => {
-  deleteCookie(c, SESSION_COOKIE, { path: '/', secure: true, httpOnly: true, sameSite: 'Lax' });
+  deleteCookie(c, SESSION_COOKIE, { path: '/', secure: sessionCookieSecure(), httpOnly: true, sameSite: 'Lax' });
   return c.body(null, 204);
 });
 

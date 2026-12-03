@@ -20,6 +20,10 @@ import { api, ApiError } from '../lib/api';
 import { CATEGORY_LABELS, PLATFORM_LABELS, STATUS_LABELS } from '../lib/labels';
 import { useProduct, useUpdateProduct } from '../lib/queries';
 import type { ProductDTO } from '../lib/types';
+import { setupZodVi } from '../lib/zodVi';
+
+// Thông báo validate tiếng Việt: gọi ở mọi trang có form (zod nằm trong chunk lazy, không ở bundle chính).
+setupZodVi();
 
 function detectPlatform(raw: string): Platform | null {
   try {

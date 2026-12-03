@@ -70,8 +70,8 @@
   --color-thumb-from: #2B1F31;
   --color-thumb-to: #1C1520;
 
-  --font-heading: "Cormorant Garamond", "Times New Roman", serif;
-  --font-body: Manrope, system-ui, sans-serif;
+  --font-heading: "Cormorant Garamond", "Cormorant Garamond Fallback", "Times New Roman", serif;
+  --font-body: Manrope, "Manrope Fallback", system-ui, sans-serif;
 
   /* Spacing (MASTER.md) */
   --space-xs: 0.25rem;

@@ -1,6 +1,6 @@
 import bcrypt from 'bcryptjs';
 import { parseProductUrl, type Category, type ProductStatus } from '@glowshelf/shared';
-import { PriceSnapshot, Product, ProductLink, SaleEvent, User } from '../models';
+import { PriceSnapshot, Product, ProductLink, SaleEvent, User } from '../models/index.ts';
 
 export const DEMO_EMAIL = 'demo@glowshelf.vn';
 export const DEMO_PASSWORD = 'GlowShelf@2026';

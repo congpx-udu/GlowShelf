@@ -79,7 +79,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
           {product.brand && (
             <p className="m-0 truncate text-[0.6875rem] font-semibold uppercase tracking-[0.08em] text-muted-foreground">{product.brand}</p>
           )}
-          <h3 className="m-0 line-clamp-2 font-sans text-sm font-semibold leading-snug sm:text-[0.9375rem]">{product.name}</h3>
+          <h2 className="m-0 line-clamp-2 font-sans text-sm font-semibold leading-snug sm:text-[0.9375rem]">{product.name}</h2>
           <p className="m-0 truncate text-xs text-muted-foreground">
             {CATEGORY_LABELS[product.category]} · {STATUS_LABELS[product.status]}
           </p>

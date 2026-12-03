@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { settingsSchema } from '@glowshelf/shared';
-import { User } from '../models';
-import { requireUser } from '../auth/session';
+import { User } from '../models/index.ts';
+import { requireUser } from '../auth/session.ts';
 
 export function settingsRoutes() {
   const r = new Hono<{ Variables: { userId: string } }>();
