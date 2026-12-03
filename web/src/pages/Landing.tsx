@@ -99,7 +99,7 @@ function HeroCtas({ signedIn }: { signedIn: boolean }) {
 function Hero({ signedIn }: { signedIn: boolean }) {
   const { container, item, reduce } = useReveal();
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-xl px-md pb-2xl pt-xl md:grid-cols-[1.1fr_0.9fr] md:px-xl md:pb-3xl md:pt-3xl">
+    <section className="mx-auto grid max-w-6xl items-center gap-md px-md pb-sm pt-xl md:grid-cols-[1.1fr_0.9fr] md:gap-xl md:px-xl md:pb-3xl md:pt-3xl">
       <motion.div variants={container} initial={reduce ? false : 'hidden'} animate="show" className="flex flex-col items-start gap-lg">
         <motion.p variants={item} className="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-primary-strong">
           Tủ mỹ phẩm &amp; săn sale
@@ -126,7 +126,8 @@ function Hero({ signedIn }: { signedIn: boolean }) {
           </li>
         </motion.ul>
       </motion.div>
-      <HeroVisual />
+      {/* Mobile: cảnh 3D để trống ~15% trên/dưới khung vuông -> kéo sát chữ và section sau (bỏ dải trống). */}
+      <HeroVisual className="-my-lg max-w-[24rem] md:my-0 md:max-w-[32rem]" />
     </section>
   );
 }
@@ -178,7 +179,7 @@ function Reveal({ children, className }: { children: ReactNode; className?: stri
 function Features() {
   const { item, card } = useReveal();
   return (
-    <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-md py-2xl md:px-xl md:py-3xl">
+    <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-md pb-2xl pt-lg md:px-xl md:py-3xl">
       <Reveal className="flex flex-col gap-xl">
         <motion.div variants={item}>
           <SectionHeading id="features-title" eyebrow="Tính năng" title="Mọi thứ cho tủ đồ xinh của bạn" />

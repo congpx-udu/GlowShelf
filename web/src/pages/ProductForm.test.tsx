@@ -84,3 +84,30 @@ describe('ProductForm create atomicity', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('ProductForm step buttons', () => {
+  it('step 2 -> 3 does not submit: "Tiếp tục" and "Lưu vào tủ" are distinct nodes, no POST until the final click', async () => {
+    const calls: string[] = [];
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string, init?: RequestInit) => {
+        calls.push(`${init?.method ?? 'GET'} ${path}`);
+        return new Response('{}', { status: 200 });
+      }),
+    );
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByLabelText('Link sản phẩm'));
+    await user.paste('https://shopee.vn/a-i.1.2');
+    await user.click(screen.getByRole('button', { name: 'Tiếp tục' }));
+    await user.type(screen.getByLabelText('Tên sản phẩm'), 'Serum');
+    const next = screen.getByRole('button', { name: 'Tiếp tục' });
+    await user.click(next);
+    const save = await screen.findByRole('button', { name: 'Lưu vào tủ' });
+    // Hồi quy: React từng dùng lại cùng <button> (thành type="submit" ngay trong lúc click) -> form bị gửi ở bước 2.
+    expect(save).not.toBe(next);
+    expect(next.isConnected).toBe(false);
+    expect(calls.filter((c) => c.startsWith('POST'))).toHaveLength(0);
+    vi.unstubAllGlobals();
+  });
+});

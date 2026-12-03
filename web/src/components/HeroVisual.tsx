@@ -47,13 +47,13 @@ export function HeroIllustration() {
 }
 
 /** Khung hero cố định tỉ lệ 1:1 (không CLS): fallback tĩnh trước, cảnh 3D mờ dần lên khi sẵn sàng. */
-export function HeroVisual() {
+export function HeroVisual({ className = '' }: { className?: string }) {
   const { enabled, dpr, animate } = useCanRender3D();
   const idle = useIdle();
   const [ready, setReady] = useState(false);
 
   return (
-    <div className="edge-fade relative mx-auto aspect-square w-full max-w-[32rem]">
+    <div className={`edge-fade relative mx-auto aspect-square w-full max-w-[32rem] ${className}`}>
       {enabled && idle && (
         <SceneErrorBoundary>
           <Suspense fallback={null}>
@@ -63,7 +63,7 @@ export function HeroVisual() {
       )}
       <div
         aria-hidden={ready || undefined}
-        className={`hero-glow pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out ${ready ? 'opacity-0' : 'opacity-100'}`}
+        className={`hero-orb pointer-events-none absolute inset-0 transition-opacity duration-500 ease-out ${ready ? 'opacity-0' : 'opacity-100'}`}
       >
         <HeroIllustration />
       </div>

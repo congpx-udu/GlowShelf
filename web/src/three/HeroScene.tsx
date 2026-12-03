@@ -70,10 +70,12 @@ function useGlowTexture(palette: ScenePalette) {
     if (ctx) {
       ctx.fillStyle = palette.background;
       ctx.fillRect(0, 0, size, size);
-      // Quầng mận (như .hero-glow) + chút hồng ấm phía sau chai nước hoa: thuỷ tinh khúc xạ được màu nền.
+      // Quầng mận (như .hero-orb) + chút hồng ấm phía sau chai nước hoa: thuỷ tinh khúc xạ được màu nền.
+      // Camera chỉ thấy ~59% giữa tấm nền (toạ độ texture 0.205..0.795): quầng phải tắt hẳn TRƯỚC mép khung,
+      // nếu không sẽ lộ một hình chữ nhật sáng hơn nền trang.
       const blobs: [number, number, number, string][] = [
-        [0.56, 0.4, 0.5, withAlpha(palette.glow, 0.95)],
-        [0.5, 0.56, 0.3, withAlpha(palette.rose, 0.14)],
+        [0.5, 0.47, 0.26, withAlpha(palette.glow, 0.95)],
+        [0.5, 0.52, 0.16, withAlpha(palette.rose, 0.12)],
       ];
       for (const [cx, cy, r, color] of blobs) {
         const g = ctx.createRadialGradient(cx * size, cy * size, 0, cx * size, cy * size, r * size);

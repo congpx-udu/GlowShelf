@@ -46,12 +46,23 @@ function LinkCard({ link, selected, onSelect, onDelete }: { link: LinkDTO; selec
 
   return (
     <li className={`list-none rounded-xl border bg-card p-md transition-colors duration-200 sm:p-lg ${selected ? 'border-primary/70' : 'border-border'}`}>
-      <div className="flex flex-wrap items-center justify-between gap-sm">
-        <p className="m-0 font-heading text-xl font-semibold text-card-foreground">{PLATFORM_LABELS[link.platform]}</p>
-        <p className="m-0 inline-flex items-center gap-xs text-sm text-muted-foreground">
-          <StatusIcon aria-hidden="true" className="size-4" />
-          {link.tracking ? status.text : 'Đã tạm dừng theo dõi'}
-        </p>
+      {/* Nút xoá ở góc phải đầu thẻ: không bao giờ rơi một mình xuống dòng dưới hàng nút. */}
+      <div className="flex items-start justify-between gap-sm">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center justify-between gap-x-sm gap-y-xs pt-[0.4rem]">
+          <p className="m-0 font-heading text-xl font-semibold text-card-foreground">{PLATFORM_LABELS[link.platform]}</p>
+          <p className="m-0 inline-flex items-center gap-xs text-sm text-muted-foreground">
+            <StatusIcon aria-hidden="true" className="size-4" />
+            {link.tracking ? status.text : 'Đã tạm dừng theo dõi'}
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={onDelete}
+          aria-label="Xoá link này"
+          className="-mr-sm -mt-xs flex size-touch shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors duration-200 hover:bg-muted hover:text-destructive-strong"
+        >
+          <Trash2 aria-hidden="true" className="size-5" />
+        </button>
       </div>
       <dl className="my-md grid grid-cols-3 gap-sm">
         <PriceStat label="Hiện tại" value={link.lastPrice ?? link.manualPrice} />
@@ -108,9 +119,6 @@ function LinkCard({ link, selected, onSelect, onDelete }: { link: LinkDTO; selec
         >
           {link.tracking ? <Pause aria-hidden="true" className="size-5" /> : <Play aria-hidden="true" className="size-5" />}
           {link.tracking ? 'Tạm dừng' : 'Theo dõi'}
-        </Button>
-        <Button variant="ghost" onClick={onDelete} aria-label="Xoá link này">
-          <Trash2 aria-hidden="true" className="size-5" />
         </Button>
       </div>
     </li>
@@ -246,7 +254,7 @@ export default function ProductDetail() {
       <div className="grid gap-lg md:grid-cols-2">
         {/* Mobile: khung 4:3 (ảnh vuông full-width đẩy giá/nút xuống quá sâu), ảnh contain để không cắt sản phẩm. */}
         <div className="thumb-bg relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border md:aspect-square">
-          <ProductImage src={p.imageUrl} alt={p.name} fit="contain" size={600} />
+          <ProductImage src={p.imageUrl} alt={p.name} category={p.category} fit="contain" size={600} />
           <SaleBadge product={p} className="absolute left-md top-md px-md py-xs text-sm" />
         </div>
         <div className="flex flex-col gap-md">

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { formatVnd } from '@glowshelf/shared';
+import { formatVnd, type Category } from '@glowshelf/shared';
 import type { ProductDTO } from '../lib/types';
 import { CATEGORY_LABELS, STATUS_LABELS } from '../lib/labels';
 import { priceWithOriginal, salePercent } from '../lib/sale';
@@ -27,9 +27,21 @@ export function SaleBadge({ product, className = '' }: { product: ProductDTO; cl
 }
 
 /** Ảnh sản phẩm; chưa có ảnh hoặc ảnh lỗi -> hình chai mờ (BottleArt). */
-export function ProductImage({ src, alt, fit = 'cover', size = 400 }: { src?: string; alt: string; fit?: 'cover' | 'contain'; size?: number }) {
+export function ProductImage({
+  src,
+  alt,
+  category,
+  fit = 'cover',
+  size = 400,
+}: {
+  src?: string;
+  alt: string;
+  category?: Category;
+  fit?: 'cover' | 'contain';
+  size?: number;
+}) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) return <BottleArt />;
+  if (!src || failed) return <BottleArt category={category} />;
   return (
     <img
       src={src}
@@ -60,7 +72,7 @@ export function ProductCard({ product }: { product: ProductDTO }) {
         className="group flex h-full flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground transition-[border-color,box-shadow] duration-200 hover:border-border-strong hover:shadow-lg"
       >
         <div className="thumb-bg relative aspect-square w-full overflow-hidden">
-          <ProductImage src={product.imageUrl} alt={product.name} />
+          <ProductImage src={product.imageUrl} alt={product.name} category={product.category} />
           <SaleBadge product={product} className="absolute left-sm top-sm" />
         </div>
         <div className="flex flex-1 flex-col gap-xs p-sm sm:p-md">
