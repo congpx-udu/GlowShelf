@@ -207,7 +207,11 @@ export default function ProductForm() {
       }
       return productId;
     },
-    onSettled: () => qc.invalidateQueries({ queryKey: ['products'] }),
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['products'] });
+      // Ngày hết hạn của sản phẩm mới hiện trên lịch sale.
+      void qc.invalidateQueries({ queryKey: ['calendar'] });
+    },
   });
 
   const goNext = async () => {
@@ -252,7 +256,8 @@ export default function ProductForm() {
       </div>
     );
   }
-  if (editing && product.isError) {
+  // Lỗi khi refetch nền nhưng đã có dữ liệu: giữ form (không mất phần đang sửa).
+  if (editing && product.isError && !product.data) {
     return (
       <div role="alert" className="mx-auto flex max-w-xl flex-col items-start gap-md rounded-xl border border-destructive/40 bg-destructive-soft p-lg">
         <p className="m-0 flex items-center gap-sm text-destructive-strong">

@@ -38,6 +38,31 @@ function urlBase64ToUint8Array(base64: string): Uint8Array<ArrayBuffer> {
   return out;
 }
 
+/** Chờ service worker tối đa chừng này; quá hạn thì báo lỗi thay vì treo nút mãi (SW đăng ký lỗi, dev, trình duyệt lạ). */
+export const SW_READY_TIMEOUT_MS = 10_000;
+
+export class PushNotReadyError extends Error {
+  constructor() {
+    super('Trình duyệt chưa sẵn sàng. Vui lòng tải lại trang rồi thử lại.');
+    this.name = 'PushNotReadyError';
+  }
+}
+
+function serviceWorkerReady(): Promise<ServiceWorkerRegistration> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new PushNotReadyError()), SW_READY_TIMEOUT_MS);
+  });
+  return Promise.race([navigator.serviceWorker.ready, timeout]).finally(() => clearTimeout(timer));
+}
+
+/** Subscription push của CHÍNH thiết bị/trình duyệt này (null nếu chưa đăng ký hoặc không hỗ trợ). */
+export async function getDeviceSubscription(): Promise<PushSubscription | null> {
+  if (typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return null;
+  const reg = await navigator.serviceWorker.getRegistration();
+  return (await reg?.pushManager?.getSubscription()) ?? null;
+}
+
 export async function enablePush(): Promise<PushResult> {
   const key = import.meta.env.VITE_VAPID_PUBLIC_KEY as string | undefined;
   if (!isPushSupported() || !key) return 'unsupported';
@@ -45,7 +70,7 @@ export async function enablePush(): Promise<PushResult> {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return 'denied';
 
-  const reg = await navigator.serviceWorker.ready;
+  const reg = await serviceWorkerReady();
   const sub =
     (await reg.pushManager.getSubscription()) ??
     (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) }));
@@ -54,11 +79,9 @@ export async function enablePush(): Promise<PushResult> {
   return 'granted';
 }
 
-/** Huỷ đăng ký push trên thiết bị này và trên server. */
+/** Huỷ đăng ký push trên thiết bị này và trên server (chỉ endpoint của thiết bị này; thiết bị khác giữ nguyên). */
 export async function disablePush(): Promise<void> {
-  if (!('serviceWorker' in navigator)) return;
-  const reg = await navigator.serviceWorker.getRegistration();
-  const sub = await reg?.pushManager.getSubscription();
+  const sub = await getDeviceSubscription();
   if (!sub) return;
   const { endpoint } = sub;
   await sub.unsubscribe();

@@ -1,6 +1,7 @@
 import { keepPreviousData, MutationCache, QueryClient, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { LinkInput, LoginInput, ProductInput, ProductPatch, RegisterInput, SettingsInput } from '@glowshelf/shared';
+import type { LinkInput, LoginInput, ProductPatch, RegisterInput, SettingsInput } from '@glowshelf/shared';
 import { api, ApiError } from './api';
+import { disablePush } from './push';
 import type {
   CalendarEventDTO,
   LinkDTO,
@@ -23,7 +24,20 @@ export const didUserLogOut = () => userLoggedOut;
 
 const isSessionExpired = (err: unknown) => err instanceof ApiError && err.status === 401;
 
-/** 401 ở bất kỳ query/mutation nào (trừ query me) = hết phiên: đặt me = null để RequireAuth chuyển về /login. */
+/** Mọi query trừ `me` (dữ liệu của tài khoản đang đăng nhập). */
+const notMe = (q: { queryKey: readonly unknown[] }) => q.queryKey[0] !== 'me';
+
+/** Đổi tài khoản (đăng nhập/đăng ký): bỏ hết cache của tài khoản trước để không bao giờ hiện nhầm dữ liệu. */
+function startSession(qc: QueryClient, user: User) {
+  userLoggedOut = false;
+  qc.removeQueries({ predicate: notMe });
+  qc.setQueryData(meKey, user);
+}
+
+/**
+ * 401 ở bất kỳ query/mutation nào (trừ query me) = hết phiên: đặt me = null để RequireAuth chuyển về /login, và bỏ
+ * cache không còn ai xem (query đang mở bị gỡ khi chuyển trang; đăng nhập lại thì `startSession` xoá nốt).
+ */
 export function createQueryClient(): QueryClient {
   const client: QueryClient = new QueryClient({
     defaultOptions: {
@@ -34,12 +48,16 @@ export function createQueryClient(): QueryClient {
     },
     mutationCache: new MutationCache({
       onError: (err) => {
-        if (isSessionExpired(err)) client.setQueryData(meKey, null);
+        if (isSessionExpired(err)) expireSession();
       },
     }),
   });
+  const expireSession = () => {
+    client.setQueryData(meKey, null);
+    client.removeQueries({ predicate: notMe, type: 'inactive' });
+  };
   client.getQueryCache().config.onError = (err, query) => {
-    if (isSessionExpired(err) && query.queryKey[0] !== 'me') client.setQueryData(meKey, null);
+    if (isSessionExpired(err) && notMe(query)) expireSession();
   };
   return client;
 }
@@ -65,10 +83,7 @@ export function useLogin() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: LoginInput) => api<{ user: User }>('/api/auth/login', { method: 'POST', json: input }),
-    onSuccess: ({ user }) => {
-      userLoggedOut = false;
-      qc.setQueryData(meKey, user);
-    },
+    onSuccess: ({ user }) => startSession(qc, user),
   });
 }
 
@@ -76,20 +91,24 @@ export function useRegister() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: RegisterInput) => api<{ user: User }>('/api/auth/register', { method: 'POST', json: input }),
-    onSuccess: ({ user }) => {
-      userLoggedOut = false;
-      qc.setQueryData(meKey, user);
-    },
+    onSuccess: ({ user }) => startSession(qc, user),
   });
 }
+
+const LOGOUT_PUSH_TIMEOUT_MS = 3000;
 
 export function useLogout() {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: () => api<void>('/api/auth/logout', { method: 'POST' }),
+    mutationFn: async () => {
+      // Thiết bị này thôi nhận push của tài khoản: huỷ TRƯỚC khi đăng xuất (API unsubscribe cần session). Best effort,
+      // tối đa vài giây: lỗi/treo cũng không chặn đăng xuất.
+      await Promise.race([disablePush().catch(() => {}), new Promise((r) => setTimeout(r, LOGOUT_PUSH_TIMEOUT_MS))]);
+      await api<void>('/api/auth/logout', { method: 'POST' });
+    },
     onSuccess: () => {
       userLoggedOut = true;
-      qc.removeQueries({ predicate: (q) => q.queryKey[0] !== 'me' });
+      qc.removeQueries({ predicate: notMe });
       qc.setQueryData(meKey, null);
     },
   });
@@ -149,19 +168,8 @@ export function useSettings() {
   });
 }
 
-// Mutations: ghi xong thì invalidate key tương ứng (['products'] cho sản phẩm/link).
-
-export function useCreateProduct() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: ProductInput) => api<{ product: ProductDTO }>('/api/products', { method: 'POST', json: input }),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ['products'] });
-      // Ngày hết hạn hiện trên lịch sale.
-      void qc.invalidateQueries({ queryKey: ['calendar'] });
-    },
-  });
-}
+// Mutations: ghi xong thì invalidate key tương ứng (['products'] cho sản phẩm/link, ['calendar'] khi đổi ngày hết hạn).
+// Tạo sản phẩm (kèm link) nằm ở ProductForm (mutation riêng, giữ id khi POST link lỗi).
 
 export function useUpdateProduct(id: string) {
   const qc = useQueryClient();
@@ -247,18 +255,5 @@ export function useTelegramUnlink() {
   return useMutation({
     mutationFn: () => api<void>('/api/telegram/link', { method: 'DELETE' }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['settings'] }),
-  });
-}
-
-export function usePushSubscribe() {
-  return useMutation({
-    mutationFn: (subscription: unknown) =>
-      api<{ ok: boolean }>('/api/push/subscribe', { method: 'POST', json: subscription }),
-  });
-}
-
-export function usePushUnsubscribe() {
-  return useMutation({
-    mutationFn: (endpoint: string) => api<void>('/api/push/unsubscribe', { method: 'POST', json: { endpoint } }),
   });
 }

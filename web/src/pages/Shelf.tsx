@@ -145,7 +145,7 @@ export default function Shelf() {
             <ProductCardSkeleton key={i} />
           ))}
         </ul>
-      ) : products.isError ? (
+      ) : products.isError && !products.data ? (
         <div role="alert" className="flex flex-col items-start gap-md rounded-xl border border-destructive/40 bg-destructive-soft p-lg">
           <p className="m-0 flex items-center gap-sm text-destructive-strong">
             <CircleAlert aria-hidden="true" className="size-5 shrink-0" />

@@ -6,7 +6,8 @@ import { BellRing, CircleAlert, CircleCheck, LogOut, MoonStar, Send, Smartphone,
 import { Button, buttonClass } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Field } from '../components/Field';
-import { disablePush, enablePush, IOS_INSTALL_HINT, needsIosInstall } from '../lib/push';
+import { ApiError } from '../lib/api';
+import { disablePush, enablePush, getDeviceSubscription, IOS_INSTALL_HINT, needsIosInstall, PushNotReadyError } from '../lib/push';
 import {
   useLogout,
   useMe,
@@ -89,7 +90,19 @@ export default function SettingsPage() {
   const [confirmUnlink, setConfirmUnlink] = useState(false);
   const [pushMsg, setPushMsg] = useState<string | null>(null);
   const [pushBusy, setPushBusy] = useState(false);
+  // Công tắc push là theo THIẾT BỊ này: có subscription của trình duyệt này hay không (null = đang kiểm tra).
+  const [deviceSubscribed, setDeviceSubscribed] = useState<boolean | null>(null);
   const [saved, setSaved] = useState(false);
+
+  useEffect(() => {
+    let alive = true;
+    getDeviceSubscription()
+      .then((sub) => alive && setDeviceSubscribed(sub != null))
+      .catch(() => alive && setDeviceSubscribed(false));
+    return () => {
+      alive = false;
+    };
+  }, []);
 
   const {
     register,
@@ -114,7 +127,7 @@ export default function SettingsPage() {
       </div>
     );
   }
-  if (settings.isError) {
+  if (settings.isError && !settings.data) {
     return (
       <div role="alert" className="mx-auto flex max-w-2xl flex-col items-start gap-md rounded-xl border border-destructive/40 bg-destructive-soft p-lg">
         <p className="m-0 flex items-center gap-sm text-destructive-strong">
@@ -130,13 +143,17 @@ export default function SettingsPage() {
 
   const { settings: s, telegramConnected } = settings.data;
 
+  const pushOn = s.notifyPush && deviceSubscribed === true;
+
   const togglePush = async (on: boolean) => {
     setPushMsg(null);
     if (!on) {
+      // Chỉ huỷ endpoint của thiết bị này; thiết bị khác của tài khoản vẫn nhận (không đặt notifyPush=false).
       setPushBusy(true);
       try {
         await disablePush();
-        await update.mutateAsync({ notifyPush: false });
+        setDeviceSubscribed(false);
+        setPushMsg('Đã tắt thông báo trên thiết bị này.');
       } catch {
         setPushMsg('Không tắt được thông báo. Vui lòng thử lại.');
       } finally {
@@ -148,15 +165,16 @@ export default function SettingsPage() {
     try {
       const result = await enablePush();
       if (result === 'granted') {
-        await update.mutateAsync({ notifyPush: true });
+        setDeviceSubscribed(true);
+        if (!s.notifyPush) await update.mutateAsync({ notifyPush: true });
         setPushMsg('Đã bật thông báo trên thiết bị này.');
       } else if (result === 'denied') {
         setPushMsg('Bạn đã chặn thông báo. Hãy cho phép thông báo cho GlowShelf trong cài đặt trình duyệt rồi thử lại.');
       } else {
         setPushMsg(needsIosInstall() ? IOS_INSTALL_HINT : 'Trình duyệt này chưa hỗ trợ thông báo đẩy.');
       }
-    } catch {
-      setPushMsg('Không bật được thông báo. Vui lòng thử lại.');
+    } catch (e) {
+      setPushMsg(e instanceof PushNotReadyError ? e.message : 'Không bật được thông báo. Vui lòng thử lại.');
     } finally {
       setPushBusy(false);
     }
@@ -195,7 +213,13 @@ export default function SettingsPage() {
               <Send aria-hidden="true" className="size-5" />
               Kết nối Telegram
             </Button>
-            {linkToken.isError && <Alert>Không tạo được liên kết. Vui lòng thử lại.</Alert>}
+            {linkToken.isError && (
+              <Alert>
+                {linkToken.error instanceof ApiError && linkToken.error.code === 'telegram-not-configured'
+                  ? 'Máy chủ chưa cấu hình bot Telegram. Vui lòng thử lại sau.'
+                  : 'Không tạo được liên kết. Vui lòng thử lại.'}
+              </Alert>
+            )}
             {linkToken.isSuccess && (
               <div className="flex flex-col gap-sm">
                 <a href={linkToken.data.url} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md', 'self-start border-primary/60')}>
@@ -209,7 +233,12 @@ export default function SettingsPage() {
       </Section>
 
       <Section title="Thông báo đẩy" icon={<BellRing aria-hidden="true" className="size-5" />}>
-        <Switch label="Thông báo trên thiết bị này" checked={s.notifyPush} onChange={(v) => void togglePush(v)} disabled={pushBusy} />
+        <Switch
+          label="Thông báo trên thiết bị này"
+          checked={pushOn}
+          onChange={(v) => void togglePush(v)}
+          disabled={pushBusy || deviceSubscribed === null}
+        />
         {needsIosInstall() && (
           <p className="m-0 flex items-start gap-sm rounded-lg bg-muted p-md text-sm text-foreground">
             <Smartphone aria-hidden="true" className="mt-xs size-5 shrink-0" />

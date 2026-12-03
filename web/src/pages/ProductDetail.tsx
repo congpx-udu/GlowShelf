@@ -183,7 +183,7 @@ function HistorySection({ link }: { link: LinkDTO }) {
       </h2>
       {history.isPending ? (
         <div className="h-64 animate-pulse rounded-md bg-muted" aria-busy="true" role="status" aria-label="Đang tải biểu đồ" />
-      ) : history.isError ? (
+      ) : history.isError && !history.data ? (
         <p role="alert" className="m-0 flex items-center gap-sm text-destructive-strong">
           <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
           Không tải được lịch sử giá.
@@ -219,7 +219,7 @@ export default function ProductDetail() {
       </div>
     );
   }
-  if (product.isError) {
+  if (product.isError && !product.data) {
     const notFound = product.error instanceof ApiError && product.error.status === 404;
     return (
       <div role="alert" className="mx-auto flex max-w-xl flex-col items-start gap-md rounded-xl border border-destructive/40 bg-destructive-soft p-lg">
