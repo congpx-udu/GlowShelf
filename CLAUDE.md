@@ -7,7 +7,7 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | Lệnh | Tác dụng |
 |------|----------|
 | `npm install` | Cài dependencies cho mọi workspace |
-| `npm run typecheck` | `tsc -b` (shared, server, worker) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
+| `npm run typecheck` | `tsc -b` (shared, server, worker) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit), `tsc -p api --noEmit`, `tsc -p e2e` |
 | `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`: shared, server, web, worker) |
 | `npx vitest run server` | Chỉ test server (mongodb-memory-server; cần mạng lần đầu để tải mongod) |
 | `npx vitest run web` | Chỉ test web (jsdom + Testing Library) |
@@ -17,6 +17,9 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | `npm run dev -w server` | API dev ở `http://localhost:3000` (`server/src/dev.ts`, đọc `.env` ở gốc nếu có; cần `MONGODB_URI`). Dev (không phải production) thiếu `JWT_SECRET`/`APP_URL` thì `server/src/dev/devEnv.ts` điền giá trị dev + cảnh báo |
 | `npm run dev -w web` | Vite dev ở `http://localhost:5173`, proxy `/api` -> `localhost:3000` (chạy cùng lúc với server). Env `WEB_PORT` (cổng Vite) và `API_PORT` (đích proxy) để chạy song song, vd. worktree: `PORT=3100 API_PORT=3100 WEB_PORT=5190 LOCAL_MONGO_PORT=27127 npm run dev:local` |
 | `npm run build -w web` | Typecheck web + build production vào `web/dist` |
+| `npm run preview -w web` | `vite preview` bản build (cổng 4173, `--port` để đổi), proxy `/api` như dev (`API_PORT`) |
+| `npm run e2e` | `playwright test` (`playwright.config.ts`): 3 project `iPhone 13`, `iPad (gen 7)` (WebKit), `Desktop Chrome`. webServer tự bật `npm run e2e:api -w server` (cổng `E2E_API_PORT` 3210) + Vite (`E2E_WEB_PORT` 5210, `--strictPort`), không dùng lại server có sẵn. Lần đầu: `npx playwright install chromium webkit` |
+| `npm run e2e:api -w server` | `server/src/dev.ts --memory`: API dev với Mongo **in-memory** (thư mục tạm, DB trống, xoá khi tắt; không đọc `.env`, không seed demo). Playwright đặt `E2E_INSECURE_COOKIE=1` (WebKit trên Windows không lưu cookie `Secure` qua http; `sessionCookieSecure()` bỏ qua cờ này khi `NODE_ENV=production`) |
 | `npm run bot` | Bot giá 1 lượt (`node --import tsx worker/src/run.ts`); `npm run bot -- --dry-run` không ghi DB, không gửi |
 | `npx vitest run worker` | Chỉ test worker (mongodb-memory-server cho `run`/`webpush`) |
 
@@ -31,6 +34,7 @@ Workspaces: `shared`, `server`, `web`, `worker`. Workspace mới phải thêm v�
 - Session: JWT HS256 (jose) trong cookie `gs_session` (`httpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`). Mật khẩu >= 8 ký tự, bcryptjs cost 10.
 - Mặc định cài đặt: `dropThresholdPct = 10`, giờ im lặng 23:00-07:00, bật cả 2 kênh nếu đã kết nối.
 - Bot cron `0 */3 * * *` (UTC) + `workflow_dispatch`.
+- **Import tương đối trong `server/src`, `shared/src`, `api/` phải có đuôi `.ts`** (`from './db.ts'`, `'../models/index.ts'`). `tsconfig.base.json` bật `allowImportingTsExtensions` + `rewriteRelativeImportExtensions`; Vercel biên dịch từng file TS sang ESM và đổi `.ts` -> `.js`, mà Node ESM không tự đoán đuôi, nên import thiếu đuôi làm Function crash (`ERR_MODULE_NOT_FOUND`) dù local vẫn chạy. `shared/package.json` cố ý dùng `"main": "src/index"` (không có `exports`): Vite/tsx tự tìm `index.ts`, trên Vercel Node tìm được `src/index.js` đã biên dịch (cảnh báo DEP0151 vô hại). Đừng thêm `exports` trỏ `.ts` hay `.js`: nft của Vercel không trace được shared nữa. Web/worker vẫn import không đuôi (Vite/tsx).
 - Secrets chỉ qua biến môi trường, liệt kê ở `.env.example`. Không hard-code. Chỉ một file `.env` ở gốc repo: server đọc `../.env`, Vite đọc `VITE_*` từ gốc qua `envDir` (`web/vite.config.ts`); không dùng `web/.env`.
 
 ## Nơi lưu file
@@ -39,7 +43,7 @@ Workspaces: `shared`, `server`, `web`, `worker`. Workspace mới phải thêm v�
 |------|----------------|
 | Enum, Zod schema, parser URL, giá, lịch sale dùng chung | `shared/src/` (export hết qua `index.ts`: `parseProductUrl`/`InvalidUrlError` ở `parseUrl.ts`, `parseVndPrice`/`formatVnd` ở `price.ts`, `registerSchema`/`loginSchema`/`productInputSchema`/`linkInputSchema`/`settingsSchema` ở `schemas.ts`, `getSaleEvents`/`upcomingSaleEvents` ở `saleCalendar.ts`) |
 | API Hono (app, db, models, routes, auth, lib) | `server/src/` |
-| Điểm vào Vercel Functions | `api/[...route].ts` |
+| Điểm vào Vercel Function (một function cho mọi `/api/*`) | `api/index.ts` (+ `api/tsconfig.json`), cấu hình `vercel.json` |
 | Bot giá (rules, sources, notify, run) | `worker/src/` |
 | Giao diện React (pages, components, lib, three, styles) | `web/src/` |
 | Service worker (precache + push, `injectManifest` qua vite-plugin-pwa; có `tsconfig.sw.json` riêng với lib WebWorker) | `web/src/sw.ts` |
@@ -48,10 +52,12 @@ Workspaces: `shared`, `server`, `web`, `worker`. Workspace mới phải thêm v�
 | Design system chuẩn | `design-system/glowshelf/MASTER.md`, `tokens.css`, `tokens.json` |
 | Skill thiết kế | `.claude/skills/ui-ux-pro-max/` |
 | Workflow cron bot | `.github/workflows/price-bot.yml` |
-| E2E Playwright | `e2e/` |
+| E2E Playwright | `e2e/*.spec.ts` (+ `e2e/tsconfig.json`), cấu hình `playwright.config.ts` ở gốc |
+| Font tự host (@fontsource, subset latin/latin-ext/vietnamese) + font dự phòng chỉnh số đo | `web/src/styles/fonts.css` |
+| Ảnh chụp cho README (JPEG nhỏ) | `docs/screenshots/` |
 | Spec & plan | `docs/superpowers/` |
 
-Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn tại sẽ được các task sau tạo.
+Cấu trúc thư mục tổng quát (bảng "File nào ở đâu"): xem `README.md`.
 
 ## Quy trình nhánh / commit / push
 
@@ -66,6 +72,7 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
   git push origin main
   ```
 - Xem nhánh: `git branch -a`; lịch sử: `git log --oneline --graph --all`.
+- **Merge trong một git worktree riêng, không bao giờ trong cây làm việc người dùng đang chạy** (`D:/notemipham` thường đang chạy Vite 5173 + API 3000: checkout/merge ở đó làm Vite đọc file dở dang, lỗi PostCSS/`package.json`). Vd. `git worktree add ../wt-merge main` rồi merge/push ở đó. Agent làm việc trong worktree dùng cổng khác (`PORT`, `API_PORT`, `WEB_PORT`, `LOCAL_MONGO_PORT`) và tắt mọi tiến trình đã bật (Windows: `taskkill /PID <pid> /T /F`).
 - Không bao giờ commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpowers/`.
 - Mỗi task cập nhật phần liên quan của `README.md` và `CLAUDE.md` (lệnh mới, thư mục mới, biến env mới).
 
@@ -73,6 +80,10 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 
 - [ ] `npm run typecheck` exit 0
 - [ ] `npm test` xanh
+- [ ] `npm run build -w web` exit 0 (có chunk `three-*.js` riêng; `index-*.js` không import three)
+- [ ] `npm run e2e` xanh cả 3 project (iPhone 13, iPad gen 7, Desktop Chrome)
+- [ ] Với thay đổi UI: chụp màn hình 3 viewport (375 hoặc iPhone 13, 768/810 iPad, 1280-1440 desktop) và tự xem; không cuộn ngang; nếu đụng bundle/font/layout trang đầu: Lighthouse mobile `/` và `/tu-do` (bản `vite preview`) Accessibility >= 95, Performance >= 80, CLS < 0.1
+- [ ] Đụng `server/`, `shared/` hoặc `api/`: import tương đối có đuôi `.ts`; đổi cấu hình deploy thì chạy thử `vercel build` (mục E2E, Lighthouse, deploy)
 - [ ] Không có `.env`, `node_modules`, `dist`, `.superpowers/` trong `git status`
 - [ ] Không có secret hay hex thô trong component
 - [ ] `README.md` / `CLAUDE.md` đã cập nhật nếu thêm lệnh, thư mục, biến env
@@ -96,13 +107,16 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - Bố cục responsive: < 768px header + bottom nav, lưới tủ đồ 2 cột, chip lọc cuộn ngang; 768-1023px sidebar dạng rail (`w-rail` = `--size-rail` 88px, icon + nhãn nhỏ, `ml-rail p-lg`); >= 1024px sidebar đầy đủ (`lg:w-sidebar`, `lg:ml-sidebar lg:p-xl`). Không trang nào được cuộn ngang ở 375/768/820/1440.
 - Lịch sale (`pages/Calendar.tsx`, `components/SaleCalendar.tsx`, toán ngày `lib/calendarDates.ts` trên chuỗi `YYYY-MM-DD` theo UTC, tuần bắt đầu T2, "hôm nay" theo giờ VN): Tháng/Tuần/Ngày tự viết (không dùng thư viện lịch). Lấy dữ liệu bằng `useCalendarRange(from, to)` -> `GET /api/calendar?from&to` (tối đa 62 ngày; gồm ngày hết hạn sản phẩm `kind:'expiry'`); thẻ đếm ngược dùng `useCalendar(90)`. Mobile (< 768px): tháng = chấm màu + danh sách ngày đang chọn, tuần = danh sách 7 ngày. Lưới dùng roving tabindex (mũi tên, Home/End, PageUp/PageDown; pill trong lưới tabIndex -1, Enter trên ô ngày mở hộp thoại liệt kê sự kiện), nhãn ô "Thứ Năm, 3 tháng 12, 2 sự kiện". Sửa/xoá sản phẩm invalidate cả `['calendar']`. Form sản phẩm có ô "Hạn sử dụng" (`expiryAt`).
 - Form nhiều bước: nút "Tiếp tục" và nút submit phải có `key` khác nhau, nếu không React dùng lại cùng `<button>` và nó thành `type="submit"` ngay trong lúc click -> form bị gửi ở bước 2.
+- **Hiệu năng trang đầu (Lighthouse mobile):** Login/Register/ProductForm/Settings/Calendar/ProductDetail lazy (zod + react-hook-form + Recharts không ở bundle chính); trang nào dùng zod gọi `setupZodVi()` ở đầu module (không gọi ở `main.tsx`). Font tự host qua `styles/fonts.css`, không thêm `<link>` Google Fonts. `--font-heading`/`--font-body` có font dự phòng chỉnh số đo (`"Cormorant Garamond Fallback"`, `"Manrope Fallback"`) để swap không gây CLS; đổi font thì đo lại `size-adjust`. Trên mobile (< 768px) cảnh 3D (hero, tủ trống) chỉ tải sau tương tác đầu tiên (`lib/useFirstInteraction.ts`); desktop tải khi rảnh.
+- **A11y khung app:** `AppShell` có skip link "Bỏ qua, tới nội dung chính" -> `<main id="noi-dung" tabIndex={-1}>`; đổi route thì focus `main` (trừ lần đầu, trừ khi trang đã tự focus phần tử bên trong). Ô mật khẩu dùng `PasswordField` (nút "Hiện mật khẩu", `aria-pressed`). Tiêu đề card sản phẩm là `h2` (thứ tự heading). Tự bấm "Đăng xuất" -> về Landing `/` (`didUserLogOut()` trong `lib/queries.ts`, xử lý ở `RequireAuth`); hết phiên/401 -> `/login?next=`. Không `navigate()` trong `useLogout`: BrowserRouter điều hướng trong `startTransition` nên `me = null` (đồng bộ) luôn thắng.
+- Ngoại lệ vùng chạm đã chấp nhận: pill sự kiện trong lưới lịch tháng/tuần cao 24px (WCAG 2.5.8 >= 24px; `tabIndex -1`, ô ngày chứa nó >= 44px và Enter mở hộp thoại).
 - Chạy script skill từ gốc repo: `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "<query>" ...`.
 
 ## Server (Task 3)
 - `createApp(deps?)` ở `server/src/app.ts`; mọi route dưới `/api`; ZodError → 400 `{error:'validation',issues}`, lỗi khác → 500 `{error:'internal'}`.
 - Env dùng: `MONGODB_URI` (`connectDb()` cache trên `globalThis`), `JWT_SECRET` (thiếu thì ném lỗi khi ký/xác minh). Cookie session `gs_session` do `server/src/auth/session.ts`; route cần đăng nhập dùng middleware `requireUser` (đặt `c.var.userId`).
 - Models ở `server/src/models/` (7 model; `SaleEvent` chỉ lưu sự kiện người dùng thêm). Test helper: `server/src/test/helpers.ts` (`startMemoryDb`, `registerAndLogin`).
-- Vercel: `api/[...route].ts` dùng `getRequestListener` của `@hono/node-server` (v2 không còn `@hono/node-server/vercel`).
+- Vercel: `api/index.ts` export Web Standard `{ fetch(request) }` gọi `createApp().fetch` (không cần adapter `@hono/node-server`); `vercel.json` rewrite `/api/(.*)` -> `/api` (Vercel giữ URL gốc nên Hono thấy `/api/...`). Xem mục E2E, Lighthouse, deploy.
 
 ## Products & links API (Task 4)
 - `createApp({ fetchImpl? })` (một object deps duy nhất; Task 5 thêm `sendTelegram`). Routes: `server/src/routes/products.ts` (`/api/products`, `/api/products/:id/links`), `server/src/routes/links.ts` (`/api/links/:id`, `/history`).
@@ -135,3 +149,10 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - Worker import server qua subpath nhẹ, **không** import `@glowshelf/server` (nạp cả Hono app): `@glowshelf/server/models` (models + `connectDb`/`disconnectDb`), `@glowshelf/server/db`, `@glowshelf/server/telegram`. Test DB dùng `worker/src/test/memoryDb.ts`.
 - Bất biến (Review Focus 2, 5): fetch không `ok` -> không snapshot, không đổi `lastPrice`/`lowestPrice`, không báo, chỉ `trackStatus` (`blocked`, hoặc `unsupported` khi Shopee thiếu env, log 1 lần/lượt). `min30d` tính TRƯỚC khi ghi snapshot mới và bỏ qua chuỗi snapshot mới nhất có giá <= giá hiện tại chưa được báo (ghi sau lần báo gần nhất), để price-drop gặp giờ im lặng hoặc gửi lỗi vẫn được báo ở lượt sau (`baselineMin30d` trong `run.ts`). Dedupe: `Notification` mới nhất theo (user, link) cho target-hit/price-drop; theo (user, `eventDate`) cho sale-event. Giờ im lặng: không gửi, không ghi `Notification`. Chỉ ghi `Notification` khi ít nhất 1 kênh gửi thành công.
 - Workflow `.github/workflows/price-bot.yml`: Node 22, `npm ci`, `npx playwright install --with-deps chromium`, `npm run bot`, secrets `MONGODB_URI, TELEGRAM_BOT_TOKEN, VAPID_*, SHOPEE_AFFILIATE_*, APP_URL`.
+
+## E2E, Lighthouse, deploy (Task 10)
+- `e2e/main-flow.spec.ts`: đăng ký (email duy nhất theo project + thời gian) -> `/tu-do` trống -> thêm sản phẩm link `https://shopee.vn/...-i.<shop>.<item>` + giá nhập tay -> chi tiết có biểu đồ 1 điểm (`role="img"` "Biểu đồ giá 1 lần kiểm tra") -> card ở Tủ đồ có `289.000 ₫` -> Lịch sale Tháng (grid "Lịch tháng") / Tuần / Ngày (`aria-pressed`) -> "Đăng xuất" về `/` -> `/tu-do` chuyển `/login`. Mỗi trang assert `scrollWidth <= innerWidth`. Selector theo role/label tiếng Việt; đổi nhãn UI thì sửa spec.
+- Lighthouse (2026-12-04, mobile, `vite preview` + API dev, Chromium của Playwright): `/` Perf 92-97 (một lần 78 khi máy bận), A11y 100, CLS 0.001; `/tu-do` (đăng nhập bằng cookie) Perf 88-90, A11y 100, CLS 0. Trước Task 10: `/` Perf 64 (TBT 4.4s do tải three.js trên mobile), `/tu-do` lỗi heading-order.
+- `vercel.json`: `framework: vite`, `installCommand: npm ci`, `buildCommand: npm run build -w web`, `outputDirectory: web/dist`, `functions["api/index.ts"].maxDuration = 30`, rewrites `/api/(.*)` -> `/api` rồi `/((?!api/|api$).*)` -> `/index.html` (filesystem được ưu tiên trước rewrite nên asset tĩnh không bị ảnh hưởng), header cache cho `/assets/*` (immutable) và `/sw.js` (no-cache). Không dùng `:path*` trong source rewrite API (Vercel nối `?path=...` vào query).
+- `api/tsconfig.json` (Vercel dùng tsconfig gần entry nhất, viết tsconfig tạm trong thư mục tạm rồi `extends` nó): phải có `typeRoots: ["../node_modules/@types"]` (không thì TS2688 không tìm thấy `node`), KHÔNG đặt `noEmit` (typecheck dùng `tsc -p api --noEmit`).
+- Thử build Vercel không cần đăng nhập: tạo `.vercel/project.json` = `{"projectId":"_local","orgId":"_local","settings":{"framework":"vite","nodeVersion":"24.x"}}`, dừng mọi Vite/preview đang giữ file trong `node_modules` (`npm ci` sẽ xoá), rồi `TMP=D:\vercel-tmp TEMP=D:\vercel-tmp npx vercel@latest build --yes` (Windows: thư mục tạm phải cùng ổ đĩa với repo, nếu không source map khác ổ làm Vercel báo "TypeScript did not emit an output"). Kiểm tra `.vercel/output/functions/api/index.func`: chép ra ngoài repo, chép `shared/` vào `node_modules/@glowshelf/shared` (mô phỏng `filePathMap`), `import('./api/index.js')` rồi gọi `default.fetch(new Request(...))`. Xoá `.vercel/` sau khi xong (gitignore). Không deploy, không `vercel login` khi người dùng chưa đồng ý.

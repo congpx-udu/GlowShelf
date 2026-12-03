@@ -2,188 +2,277 @@
 
 **Tủ mỹ phẩm & săn sale cho người thương.**
 
-GlowShelf là web app nhiều người dùng để lưu lại mỹ phẩm đang dùng / muốn mua, gắn link mua (Shopee, TikTok Shop) và nhận thông báo khi có sale để săn đúng lúc.
-
-> Trạng thái: đang xây dựng theo từng task. Phần chưa có code ghi "sẽ bổ sung ở Task N".
+GlowShelf là web app (PWA) nhiều người dùng để lưu lại mỹ phẩm đang dùng / muốn mua, gắn link mua (Shopee, TikTok Shop), theo dõi giá và nhận báo qua Telegram hoặc thông báo đẩy khi chạm giá mong muốn, khi giá giảm mạnh hay trước các đợt sale lớn.
 
 ## Tính năng
 
-- Tủ đồ mỹ phẩm: lưu tên, thương hiệu, danh mục, trạng thái (đang dùng / hết / muốn mua), ghi chú, đánh giá.
-- Dán link Shopee / TikTok Shop, tự nhận diện sàn (Task 2, 7).
-- Bot giá chạy mỗi 3 giờ trên GitHub Actions: Shopee qua Affiliate Open API, TikTok Shop quét best-effort (Task 9).
-- Báo khi chạm giá mục tiêu, giảm giá mạnh, hoặc sắp có đợt sale lớn (1.1, 2.2 ... 12.12, ngày lương, Black Friday, Tết).
-- Thông báo qua Telegram bot và Web Push (PWA).
-- Lịch sale dạng lịch thật (Tháng / Tuần / Ngày): ngày sale lớn, sự kiện riêng, ngày hết hạn sản phẩm; đếm ngược tới đợt sale gần nhất; biểu đồ lịch sử giá.
-- Giao diện **Rose Noir** (tối, hồng phấn + vàng champagne trên nền mận đen, font Cormorant Garamond + Manrope), logo gương vòm; chi tiết ở `design-system/glowshelf/MASTER.md`.
-- Giao diện mobile-first, hero 3D (Three.js), animation mượt, tôn trọng `prefers-reduced-motion`.
+- **Tủ đồ**: tên, thương hiệu, danh mục, trạng thái (đang dùng / hết / muốn mua), ảnh, ghi chú, hạn sử dụng. Tìm kiếm, lọc theo trạng thái và danh mục, ô tổng quan (đang sale, đang theo dõi giá, tổng đang giảm).
+- **Thêm sản phẩm 3 bước**: dán link Shopee / TikTok Shop (tự nhận diện sàn, tự theo link rút gọn) → thông tin → theo dõi giá (giá mục tiêu, giá hiện tại nhập tay, báo khi giảm bất kỳ).
+- **Chi tiết sản phẩm**: các link đang theo dõi, giá hiện tại / thấp nhất / mục tiêu, biểu đồ lịch sử giá 90 ngày.
+- **Lịch sale** dạng lịch thật (Tháng / Tuần / Ngày): ngày sale lớn (1.1 … 12.12, ngày lương, Black Friday, Tết), sự kiện riêng của bạn, ngày hết hạn sản phẩm; đếm ngược tới đợt sale gần nhất. Dùng được hoàn toàn bằng bàn phím.
+- **Bot giá** chạy mỗi 3 giờ trên GitHub Actions: Shopee qua Affiliate Open API, TikTok Shop quét trang best-effort.
+- **Thông báo** qua Telegram bot và Web Push (PWA, cài lên màn hình chính). Có giờ im lặng, chống spam.
+- **Giao diện Rose Noir**: tối, hồng phấn + vàng champagne trên nền mận đen, font Cormorant Garamond + Manrope; mobile-first (bottom nav trên điện thoại, sidebar từ 768px); hero 3D (Three.js) có ảnh tĩnh thay thế; tôn trọng `prefers-reduced-motion`.
 
-Chi tiết thiết kế: [docs/superpowers/specs/2026-12-03-glowshelf-design.md](docs/superpowers/specs/2026-12-03-glowshelf-design.md).
+## Ảnh chụp màn hình
+
+| Trang chủ (điện thoại) | Tủ đồ (điện thoại) |
+|---|---|
+| ![Trang chủ GlowShelf trên điện thoại](docs/screenshots/landing-mobile.jpg) | ![Tủ đồ trên điện thoại](docs/screenshots/tu-do-mobile.jpg) |
+
+| Chi tiết sản phẩm (máy tính) | Lịch sale (máy tính) |
+|---|---|
+| ![Chi tiết sản phẩm](docs/screenshots/chi-tiet-desktop.jpg) | ![Lịch sale dạng tháng](docs/screenshots/lich-sale-desktop.jpg) |
+
+Ảnh chụp từ dữ liệu demo (`npm run dev:local`), lưu dạng JPEG nhỏ trong `docs/screenshots/`.
 
 ## Công nghệ
 
-React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanStack Query · Hono + Mongoose (MongoDB Atlas) chạy trên Vercel serverless · bot giá Node/TS trên GitHub Actions · Zod dùng chung · Vitest + Playwright.
+| Phần | Công nghệ |
+|------|-----------|
+| Web | React 19 + Vite 8 + TypeScript, Tailwind CSS v4, Framer Motion (`motion`), React Three Fiber, TanStack Query, React Hook Form + Zod, Recharts, lucide-react, vite-plugin-pwa (service worker + Web Push), font tự host `@fontsource` |
+| API | Hono + Mongoose (MongoDB Atlas), JWT (jose) trong cookie, chạy trên Vercel Functions (Node.js) |
+| Bot giá | Node/TypeScript (tsx) trên GitHub Actions, Playwright Chromium cho TikTok, `web-push` |
+| Dùng chung | `@glowshelf/shared`: Zod schema, enum, parser URL, định dạng giá, lịch sale |
+| Kiểm thử | Vitest (+ Testing Library, mongodb-memory-server), Playwright e2e, Lighthouse |
 
-## API (đều dưới `/api`, cần đăng nhập trừ auth)
-
-- `GET/POST /products`, `GET/PATCH/DELETE /products/:id` (lọc `?status=&category=&q=`)
-- `POST /products/:id/links` (tự theo redirect link rút gọn Shopee/TikTok)
-- `PATCH/DELETE /links/:id`, `GET /links/:id/history?days=90`
-- `GET /calendar?days=60` (sale có sẵn + sự kiện riêng, tính từ hôm nay giờ VN), `GET /calendar?from=YYYY-MM-DD&to=YYYY-MM-DD` (khoảng bất kỳ gồm 2 đầu, tối đa 62 ngày, kể cả quá khứ; thêm ngày hết hạn sản phẩm `kind:'expiry'` kèm `productId`), `POST /calendar` `{date,name}`, `DELETE /calendar/:id`
-- `GET/PATCH /settings` (kèm `telegramConnected`, `telegramBotUsername`)
-- `POST /push/subscribe`, `POST /push/unsubscribe`
-- `POST /telegram/link-token`, `DELETE /telegram/link`; `POST /telegram/webhook` (không cần đăng nhập, xác thực bằng header `X-Telegram-Bot-Api-Secret-Token`; lệnh `/start <token>`, `/stop`, `/list`)
-- Dữ liệu không thuộc user hiện tại luôn trả 404 `{ "error": "not-found" }`.
-
-## Cấu trúc thư mục
+## File nào ở đâu
 
 ```
-shared/            Zod schemas, enums, parser URL, tiện ích giá & lịch sale (dùng chung)
-server/            API Hono + Mongoose: app, db, models, auth/session, routes (auth, products, links)
-web/               Vite + React + Tailwind v4: `src/lib` (api, queries), `src/components`, `src/pages`, `src/styles` (tokens). Landing công khai (`/`, hero 3D + lịch sale sắp tới); 3D ở `src/three` (React Three Fiber, chunk lazy riêng `three-*.js`). Trang: Tủ đồ (`/tu-do`), Thêm/Sửa 3 bước (`/them`, `/sp/:id/sua`), Chi tiết + biểu đồ giá (`/sp/:id`), Lịch sale (`/lich-sale`), Cài đặt (`/cai-dat`); service worker `src/sw.ts` (PWA, Web Push); icon PWA sinh bằng `npm run gen:icons -w web`
-worker/            Bot giá: `src/rules.ts` (luật báo, giờ im lặng), `src/sources/` (Shopee Affiliate, TikTok/Playwright), `src/notify/webpush.ts`, `src/run.ts` (CLI)
-api/               Điểm vào Vercel Functions: `api/[...route].ts` (Hono qua `getRequestListener`)
-e2e/               Playwright specs (sẽ bổ sung ở Task 10)
-design-system/     Design system sinh bởi skill ui-ux-pro-max (MASTER.md, tokens.css)
-.claude/skills/    Skill ui-ux-pro-max
-docs/              Spec & plan
-.github/workflows/ price-bot.yml (cron bot giá mỗi 3 giờ)
+GlowShelf/
+├─ shared/src/          Dùng chung web + server + bot: enums.ts, schemas.ts (Zod), parseUrl.ts, price.ts (formatVnd), saleCalendar.ts
+├─ server/src/          API Hono
+│  ├─ app.ts            createApp(): gắn mọi route dưới /api
+│  ├─ db.ts             kết nối MongoDB (cache trên globalThis)
+│  ├─ auth/session.ts   JWT + cookie gs_session, middleware requireUser
+│  ├─ models/           7 model Mongoose (User, Product, ProductLink, PriceSnapshot, SaleEvent, PushSubscription, Notification)
+│  ├─ routes/           auth, products, links, calendar, settings, push, telegram
+│  ├─ lib/              resolveUrl (link rút gọn), telegram (gửi tin)
+│  ├─ dev.ts            server dev (npm run dev / dev:local / e2e:api)
+│  └─ dev/              Mongo nhúng (.data/mongo), seed tài khoản demo
+├─ api/index.ts         Điểm vào Vercel Function duy nhất (gọi createApp)
+├─ web/
+│  ├─ index.html, vite.config.ts (PWA, proxy /api)
+│  ├─ public/           favicon, icon PWA (npm run gen:icons -w web)
+│  └─ src/
+│     ├─ pages/         Landing, Login, Register, Shelf (Tủ đồ), ProductForm, ProductDetail, Calendar, Settings
+│     ├─ components/    AppShell, Sidebar, BottomNav, Button, Field, Modal, ProductCard, SaleCalendar, PriceChart...
+│     ├─ lib/           api.ts, queries.ts (TanStack Query), labels, sale, push, calendarDates...
+│     ├─ three/         cảnh 3D (chunk lazy riêng)
+│     ├─ styles/        tokens.css (màu/spacing), index.css (Tailwind), fonts.css (font tự host)
+│     └─ sw.ts          service worker (precache + push)
+├─ worker/src/          Bot giá: run.ts (CLI), rules.ts, sources/ (Shopee, TikTok), notify/webpush.ts
+├─ e2e/                 Playwright: main-flow.spec.ts (cấu hình ở playwright.config.ts)
+├─ design-system/       Design system Rose Noir (MASTER.md, tokens.css, tokens.json)
+├─ docs/                Spec, plan, ảnh chụp màn hình
+├─ .github/workflows/   price-bot.yml (cron bot giá)
+├─ vercel.json          Cấu hình deploy Vercel
+└─ .env.example         Danh sách biến môi trường
 ```
 
-## Chạy nhanh không cần cài MongoDB
+## Chạy nhanh (không cần cài MongoDB)
 
-```bash
-npm install
-npm run dev:local
-```
-
-- Chạy cùng lúc API (`http://localhost:3000`) và web Vite (`http://localhost:5173`; nếu cổng 5173 đang bận, Vite tự chuyển sang 5174, xem dòng `Local:` trong terminal). Nếu bạn đã tự chạy Vite ở terminal khác, chỉ cần `npm run dev:local:api`.
-- Không cần `.env`: MongoDB được nhúng sẵn (mongodb-memory-server, lần đầu tải mongod ~100MB), dữ liệu lưu ở thư mục `.data/mongo` nên **còn nguyên sau khi tắt/mở lại**. `dev:local` **luôn** dùng Mongo nhúng và bỏ qua `MONGODB_URI` trong `.env` (để tài khoản demo mật khẩu công khai không bao giờ bị tạo trên DB thật). Muốn dùng DB thật (Atlas): `npm run dev -w server` + `npm run dev -w web`.
-- Thiếu `JWT_SECRET` / `APP_URL` thì dùng giá trị dev cố định (in cảnh báo). Không bao giờ áp dụng khi `NODE_ENV=production`.
-- Tài khoản mẫu được tạo tự động (8 món mỹ phẩm, 30 ngày lịch sử giá, 2 sự kiện riêng):
-
-  | Email | Mật khẩu |
-  |-------|----------|
-  | `demo@glowshelf.vn` | `GlowShelf@2026` |
-
-- Tạo lại dữ liệu mẫu bị thiếu: `npm run seed:demo` (chạy lại không bị nhân đôi). Lệnh này **từ chối** `MONGODB_URI` không phải `localhost`/`127.0.0.1`/`::1` (vd. Atlas), trừ khi đặt rõ `ALLOW_REMOTE_SEED=1`.
-- Chạy song song bản thứ hai (vd. một git worktree) trên cổng khác: `PORT=3100 API_PORT=3100 WEB_PORT=5190 LOCAL_MONGO_PORT=27127 npm run dev:local` (`PORT` = cổng API, `API_PORT` = đích proxy `/api` của Vite, `WEB_PORT` = cổng Vite, `LOCAL_MONGO_PORT` = cổng Mongo nhúng; mặc định 3000/3000/5173/27027).
-- Tắt: `Ctrl+C` (API tắt kèm mongod). Nếu lần sau báo cổng 27027 bận hoặc `.data/mongo` bị khoá do mongod cũ còn sót: `taskkill /F /IM mongod-x64-win32-8.2.6.exe` (Windows) rồi chạy lại. Nếu mongod sót dùng đúng `.data/mongo` thì `dev:local` tự dùng lại nó.
-- Làm lại từ đầu: tắt `dev:local`, xoá thư mục `.data/` (`rm -rf .data` hoặc `Remove-Item -Recurse -Force .data`), rồi chạy lại `npm run dev:local`.
-
-## Cài đặt & chạy local
-
-Yêu cầu: Node 24+, npm 11+, Python 3 (chỉ để chạy script của skill thiết kế).
+Yêu cầu: Node 24+, npm 11+.
 
 ```bash
 git clone https://github.com/congpx-udu/GlowShelf.git
 cd GlowShelf
 npm install
-cp .env.example .env      # rồi điền giá trị
+npm run dev:local
 ```
 
-Lệnh hiện có:
+Mở `http://localhost:5173` (nếu cổng 5173 bận, Vite tự chuyển sang 5174: xem dòng `Local:` trong terminal) và đăng nhập tài khoản demo:
+
+| Email | Mật khẩu |
+|-------|----------|
+| `demo@glowshelf.vn` | `GlowShelf@2026` |
+
+- `dev:local` chạy cùng lúc API (`http://localhost:3000`) và Vite. Không cần `.env`: MongoDB được nhúng sẵn (lần đầu tải mongod ~100MB), dữ liệu lưu ở `.data/mongo` nên còn nguyên sau khi tắt/mở lại. Lệnh này **luôn** dùng Mongo nhúng và bỏ qua `MONGODB_URI` (để tài khoản demo mật khẩu công khai không bao giờ bị tạo trên DB thật).
+- Tài khoản demo có 8 món mỹ phẩm, 30 ngày lịch sử giá, 2 sự kiện riêng. Tạo lại phần thiếu: `npm run seed:demo` (chạy lại không bị nhân đôi; từ chối DB không phải localhost trừ khi đặt `ALLOW_REMOTE_SEED=1`).
+- Thiếu `JWT_SECRET` / `APP_URL` thì dùng giá trị dev cố định (in cảnh báo). Không bao giờ áp dụng khi `NODE_ENV=production`.
+- Đã tự chạy Vite ở terminal khác: chỉ cần `npm run dev:local:api`.
+- Chạy bản thứ hai song song (vd. một git worktree): `PORT=3100 API_PORT=3100 WEB_PORT=5190 LOCAL_MONGO_PORT=27127 npm run dev:local` (`PORT` = cổng API, `API_PORT` = đích proxy `/api` của Vite, `WEB_PORT` = cổng Vite, `LOCAL_MONGO_PORT` = cổng Mongo nhúng; mặc định 3000/3000/5173/27027).
+- Tắt: `Ctrl+C`. Làm lại từ đầu: tắt rồi xoá thư mục `.data/`.
+
+Dùng DB thật (Atlas) khi chạy local: `cp .env.example .env`, điền `MONGODB_URI`..., rồi mở 2 terminal `npm run dev -w server` và `npm run dev -w web`.
+
+## Lệnh
 
 | Lệnh | Tác dụng |
 |------|----------|
-| `npm run typecheck` | `tsc -b` (shared, server, worker) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
-| `npm test` | `vitest run --passWithNoTests` (project: shared, server, web, worker) |
-| `npm run dev:local` | API + web cùng lúc, luôn dùng Mongo nhúng (`.data/mongo`, bỏ qua `MONGODB_URI`), tự tạo tài khoản demo (xem mục trên) |
-| `npm run dev:local:api` | Chỉ API của `dev:local` (khi đã chạy Vite riêng) |
-| `npm run seed:demo` | Tạo tài khoản demo + dữ liệu mẫu (idempotent; Mongo nhúng, hoặc `MONGODB_URI` loopback; DB từ xa cần `ALLOW_REMOTE_SEED=1`) |
-| `npm run dev -w server` | API dev `http://localhost:3000` (cần `MONGODB_URI` trong `.env`; thiếu `JWT_SECRET`/`APP_URL` dùng mặc định dev) |
-| `npm run dev -w web` | Web dev `http://localhost:5173`, proxy `/api` -> `localhost:3000` (đổi bằng env `WEB_PORT`, `API_PORT`) |
-| `npm run build -w web` | Typecheck + build production web (`web/dist`) |
-| `npm run bot` | Chạy bot giá 1 lượt (đọc `.env` ở gốc nếu có); `npm run bot -- --dry-run` chỉ in report, không ghi DB, không gửi |
-
-Test server: `npx vitest run server` (mongodb-memory-server, lần đầu tải mongod ~100MB). Test web: `npx vitest run web` (jsdom). Chạy local: mở 2 terminal, `npm run dev -w server` và `npm run dev -w web`, rồi mở `http://localhost:5173`. Bot giá: `npm run bot -- --dry-run` (xem mục Bot giá).
+| `npm run dev:local` | API + web, Mongo nhúng, tài khoản demo (xem trên) |
+| `npm run dev:local:api` | Chỉ API của `dev:local` |
+| `npm run seed:demo` | Tạo tài khoản demo + dữ liệu mẫu (idempotent) |
+| `npm run dev -w server` | API dev `http://localhost:3000` với `MONGODB_URI` trong `.env` |
+| `npm run dev -w web` | Web dev `http://localhost:5173`, proxy `/api` → `localhost:3000` (đổi bằng `WEB_PORT`, `API_PORT`) |
+| `npm run build -w web` | Typecheck + build production vào `web/dist` |
+| `npm run preview -w web` | Xem bản build (`vite preview`, cổng 4173, proxy `/api` như dev) |
+| `npm run typecheck` | Kiểm tra kiểu toàn repo (shared, server, worker, web, api, e2e) |
+| `npm test` | Unit test (Vitest) |
+| `npm run e2e` | Playwright e2e trên iPhone 13, iPad (gen 7), Desktop Chrome |
+| `npm run bot -- --dry-run` | Bot giá 1 lượt, chỉ in report (không ghi DB, không gửi) |
+| `npm run bot` | Bot giá chạy thật |
 
 ## Biến môi trường
 
-Xem `.env.example`. Chỉ có **một** file `.env` ở gốc repo, dùng chung cho server và web (Vite đọc `VITE_*` từ gốc nhờ `envDir` trong `web/vite.config.ts`; không tạo `web/.env`). Không bao giờ commit `.env`.
+Chỉ có **một** file `.env` ở gốc repo (sao chép từ `.env.example`), dùng chung cho server, bot và web (Vite đọc `VITE_*` từ gốc nhờ `envDir`; không tạo `web/.env`). **Không bao giờ commit `.env`.** Trên Vercel và GitHub Actions đặt qua giao diện Environment Variables / Secrets.
 
-| Biến | Mục đích |
-|------|----------|
-| `MONGODB_URI` | Chuỗi kết nối MongoDB Atlas |
-| `JWT_SECRET` | Khóa ký session JWT (HS256) |
-| `APP_URL` | URL gốc của app |
-| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Bot Telegram |
+| Biến | Là gì | Lấy ở đâu | Cần cho |
+|------|-------|-----------|---------|
+| `MONGODB_URI` | Chuỗi kết nối MongoDB | MongoDB Atlas → cluster → **Connect** → **Drivers** → copy `mongodb+srv://...`, thay `<password>`, thêm tên DB trước `?` (vd. `.../glowshelf?retryWrites=true&w=majority`) | Vercel, bot |
+| `JWT_SECRET` | Khoá ký phiên đăng nhập (HS256), dài ngẫu nhiên | Tự sinh: `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` | Vercel |
+| `APP_URL` | URL gốc của app, không có `/` cuối | Vd. `https://glowshelf.vercel.app` (local: `http://localhost:5173`) | Vercel, bot |
+| `TELEGRAM_BOT_TOKEN` | Token bot Telegram | Chat với [@BotFather](https://t.me/BotFather) → `/newbot` → đặt tên → nhận token. Lỡ lộ token: `/revoke` trong BotFather để cấp token mới, rồi cập nhật ở mọi nơi | Vercel, bot |
+| `TELEGRAM_BOT_USERNAME` | Username bot (không có `@`), để tạo link kết nối | Username bạn đặt ở BotFather, vd. `GlowShelfBot` | Vercel |
+| `TELEGRAM_WEBHOOK_SECRET` | Chuỗi bí mật Telegram gửi kèm mỗi webhook (header `X-Telegram-Bot-Api-Secret-Token`) | Tự sinh (chỉ chữ, số, `_`, `-`; 1–256 ký tự): `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` | Vercel |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Cặp khoá Web Push | `npx web-push generate-vapid-keys` (sinh 1 lần, giữ nguyên về sau; đổi khoá thì mọi thiết bị phải bật lại thông báo) | Vercel, bot |
+| `VAPID_SUBJECT` | Liên hệ của người gửi push | `mailto:email-cua-ban@example.com` | Bot |
+| `VITE_VAPID_PUBLIC_KEY` | Khoá công khai VAPID cho web, **cùng giá trị** `VAPID_PUBLIC_KEY` | Như trên. Biến `VITE_*` được nhúng lúc build: đổi xong phải redeploy | Vercel (lúc build) |
+| `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET` | Khoá Shopee Affiliate Open API để bot lấy giá Shopee | Xem mục Shopee Affiliate bên dưới. Thiếu thì link Shopee hiện "chưa hỗ trợ" (vẫn nhập giá tay được) | Bot |
 
-Đặt webhook (secret phải trùng `TELEGRAM_WEBHOOK_SECRET`; thiếu secret thì webhook luôn trả 401):
+Biến chỉ dùng khi dev: `PORT`, `API_PORT`, `WEB_PORT`, `LOCAL_MONGO_PORT` (cổng), `ALLOW_REMOTE_SEED=1` (cho phép `seed:demo` vào DB từ xa), `E2E_API_PORT` / `E2E_WEB_PORT` (cổng e2e, mặc định 3210 / 5210).
 
-```bash
-curl "https://api.telegram.org/bot$TELEGRAM_BOT_TOKEN/setWebhook"   -d "url=$APP_URL/api/telegram/webhook" -d "secret_token=$TELEGRAM_WEBHOOK_SECRET"
-```
+**Shopee Affiliate:** đăng ký tại [affiliate.shopee.vn](https://affiliate.shopee.vn) (cần tài khoản Shopee đã xác minh), chờ duyệt, rồi vào mục **Open API** để lấy App ID và Secret. Bot gọi `https://open-api.affiliate.shopee.vn/graphql` (`productOfferV2`), chữ ký `SHA256(appId + timestamp + body + secret)`. Link "Mua ngay" trong tin Telegram dùng link affiliate (`offerLink`) nếu API trả về. Giới hạn: chỉ lấy được sản phẩm có trong chương trình affiliate; tài khoản chưa được duyệt Open API thì chưa có khoá.
 
-| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push |
-| `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET` | Shopee Affiliate Open API |
-| `VITE_VAPID_PUBLIC_KEY` | Khóa công khai VAPID cho web (cùng giá trị `VAPID_PUBLIC_KEY`); thiếu thì nút bật thông báo đẩy báo "chưa hỗ trợ". Web Push chỉ chạy trên HTTPS (hoặc localhost); iOS cần "Thêm vào màn hình chính" trước |
+**TikTok Shop:** không có API công khai, bot mở trang bằng Playwright (best-effort). TikTok hay trả captcha cho IP máy chủ (GitHub Actions), khi đó link hiện "blocked" và bạn nhập giá tay.
 
-## Quy trình nhánh & push git
+## Quy trình git (nhánh theo tính năng)
 
-Remote: `origin = https://github.com/congpx-udu/GlowShelf.git`, nhánh chính `main`. Mỗi task làm trên nhánh riêng `feature/NN-<slug>` (NN = số task 2 chữ số).
+Remote `origin = https://github.com/congpx-udu/GlowShelf.git`, nhánh chính `main`. Mỗi việc làm trên một nhánh riêng `feature/NN-<tên-ngắn>`.
 
 ```bash
 # 1. Tạo nhánh từ main mới nhất
-git checkout main && git pull origin main
-git checkout -b feature/02-shared-schemas
-
-# 2. Commit (Conventional Commits: feat:, fix:, test:, docs:, chore:)
-git add <files>
-git commit -m "feat: add product schemas"
-
-# 3. Push nhánh
-git push -u origin feature/02-shared-schemas
-
-# 4. Merge vào main (giữ lịch sử nhánh) rồi push main
 git checkout main
-git merge --no-ff feature/02-shared-schemas
-git push origin main
+git pull origin main
+git checkout -b feature/11-ten-tinh-nang
 
-# Xem nhánh & lịch sử
-git branch -a
-git log --oneline --graph --all
+# 2. Sửa code, kiểm tra (xem mục Kiểm thử), rồi commit (Conventional Commits: feat:, fix:, test:, docs:, chore:)
+git status
+git add duong/dan/file-da-sua
+git commit -m "feat: mô tả ngắn"
+
+# 3. Đẩy nhánh lên GitHub
+git push -u origin feature/11-ten-tinh-nang
+
+# 4. Gộp vào main (giữ lịch sử nhánh) rồi đẩy main
+git checkout main
+git pull origin main
+git merge --no-ff feature/11-ten-tinh-nang
+git push origin main
 ```
 
-Không commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpowers/`.
-
-## Bot giá (worker)
-
-Chạy trên GitHub Actions (`.github/workflows/price-bot.yml`, cron `0 */3 * * *` UTC + chạy tay `workflow_dispatch`, Node 22, `timeout-minutes: 20`, `concurrency: price-bot`).
-
-Mỗi lượt (`worker/src/run.ts`, hàm `runBot`):
-
-1. Lấy mọi link `tracking` hỗ trợ được: Shopee có `shopId`/`itemId`, TikTok có `tiktokProductId`.
-2. Lấy giá: Shopee qua Affiliate Open API (`productOfferV2`), tuần tự cách 1 giây; TikTok mở trang bằng Playwright Chromium headless (UA mobile, timeout 25s), tối đa 2 trang song song.
-3. Giá hợp lệ: ghi `PriceSnapshot`, cập nhật `lastPrice`/`lowestPrice`/`lastCheckedAt`, `trackStatus = ok`, rồi xét luật:
-   - **Chạm giá mục tiêu**: giá mới <= `targetPrice`.
-   - **Giảm giá**: bật `alertOnAnyDrop` và giá mới <= giá thấp nhất 30 ngày qua x (1 - `dropThresholdPct`%).
-
-   Không lấy được giá (captcha, trang rỗng, giá 0, lỗi mạng): **không** ghi snapshot, không đổi giá, không báo, chỉ đặt `trackStatus = blocked` (Shopee chưa cấu hình khóa: `unsupported`).
-4. Sự kiện sale **ngày mai** (giờ VN; lịch có sẵn + sự kiện riêng của user): mỗi user có món "muốn mua" hoặc link đặt giá mục tiêu nhận 1 tin, không lặp lại cho cùng ngày.
-5. Gửi qua Telegram (nếu đã kết nối và bật) và Web Push (nếu bật); subscription hết hạn (404/410) tự xoá. Chống spam: cùng link chỉ báo lại sau 24h hoặc khi giá thấp hơn lần báo trước. Trong giờ im lặng thì không gửi và không ghi lại, để lượt sau gửi.
-
-Chạy local:
+Xem nhánh và lịch sử:
 
 ```bash
-npm run bot -- --dry-run          # in report JSON, không ghi DB, không gửi
-npm run bot                       # chạy thật (cần MONGODB_URI, ...)
-npx playwright install chromium   # một lần, nếu muốn quét TikTok ở máy
+git branch            # nhánh trên máy (* là nhánh hiện tại)
+git branch -a         # cả nhánh trên GitHub (remotes/origin/...)
+git log --oneline --graph --all --decorate   # cây lịch sử mọi nhánh
 ```
 
-GitHub Secrets cần đặt (Settings -> Secrets and variables -> Actions): `MONGODB_URI`, `TELEGRAM_BOT_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET`, `APP_URL`. Thiếu khóa nào thì phần tương ứng bị bỏ qua (Shopee -> link `unsupported`, VAPID -> không gửi push, Telegram -> ghi log lỗi), bot vẫn chạy hết lượt.
-
-Shopee Affiliate Open API: đăng ký tài khoản tại [affiliate.shopee.vn](https://affiliate.shopee.vn), sau khi được duyệt vào mục **Open API** để lấy App ID và Secret. Endpoint `https://open-api.affiliate.shopee.vn/graphql`, header `Authorization: SHA256 Credential={appId}, Timestamp={unix giây}, Signature={sha256hex(appId + timestamp + body + secret)}`. Link "Mua ngay" trong tin Telegram dùng `offerLink` (link affiliate) nếu API trả về.
-
-Giới hạn TikTok Shop: không có API công khai, bot quét trang best-effort. TikTok hay trả trang captcha/xác minh cho IP máy chủ (GitHub Actions), khi đó link hiện "blocked" và người dùng có thể nhập giá tay. Giá đọc từ JSON-LD (`offers.price`/`lowPrice`) hoặc JSON nhúng (`sale_price`/`real_price`).
+Không commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.data`, `.vercel`, `.superpowers/`.
 
 ## Kiểm thử
 
-- `npm run typecheck` và `npm test` (hiện có). Test của `shared`: `enums`, `parseUrl`, `price`, `saleCalendar` (`shared/src/*.test.ts`).
-- Test server: `server/src/routes/auth.test.ts` (mongodb-memory-server, cần `JWT_SECRET` do vitest config đặt sẵn); route products/links bổ sung ở Task 4-5.
-- Test worker: `npx vitest run worker` (`rules`, `sources/shopeeAffiliate`, `sources/tiktok` với fixture HTML, `notify/webpush` và `run` dùng mongodb-memory-server + deps giả). Chạy thử thật: `npm run bot -- --dry-run`.
-- Test web: `npx vitest run web` (gồm `web/src/three/useCanRender3D.test.ts`: tắt 3D khi không có WebGL / máy <= 2 nhân, dừng animation khi `prefers-reduced-motion`, DPR thấp hơn dưới 768px).
-- Playwright e2e (iPhone, iPad, desktop) và Lighthouse: sẽ bổ sung ở Task 10.
+| Loại | Lệnh | Ghi chú |
+|------|------|---------|
+| Kiểu | `npm run typecheck` | shared, server, worker (`tsc -b`), web, api, e2e |
+| Unit | `npm test` | Vitest: shared, server + worker (mongodb-memory-server, lần đầu tải mongod), web (jsdom + Testing Library). Chạy riêng: `npx vitest run server` / `web` / `worker` |
+| Build | `npm run build -w web` | Phải có chunk `three-*.js` tách riêng |
+| E2E | `npm run e2e` | Lần đầu: `npx playwright install chromium webkit`. Tự bật API (Mongo **in-memory**, DB trống mỗi lần, không đụng `.data`) ở cổng 3210 và Vite ở 5210, rồi chạy luồng chính trên **iPhone 13**, **iPad (gen 7)** (WebKit) và **Desktop Chrome**: đăng ký → tủ trống → thêm sản phẩm từ link Shopee với giá nhập tay → card hiện giá ₫ → chi tiết có biểu đồ → lịch sale Tháng/Tuần/Ngày → đăng xuất về trang chủ; trang nào cũng kiểm tra không cuộn ngang. Xem báo cáo: `npx playwright show-report` |
+| Lighthouse | xem dưới | Mục tiêu mobile: Accessibility ≥ 95, Performance ≥ 80, CLS < 0.1 |
+| Bot | `npm run bot -- --dry-run` | Cần `MONGODB_URI` (vd. đang chạy `dev:local` thì `MONGODB_URI=mongodb://127.0.0.1:27027/glowshelf`); in report JSON, không ghi DB, không gửi |
 
-## Deploy
+Lighthouse (bản build, mobile):
 
-Vercel (web + API) + MongoDB Atlas free + GitHub Actions (bot). Hướng dẫn đăng ký Shopee Affiliate, BotFather, sinh khóa VAPID và đặt secrets: sẽ bổ sung ở Task 10.
+```bash
+npm run build -w web
+npm run dev:local:api                 # terminal 1: API + dữ liệu demo
+npm run preview -w web                # terminal 2: http://localhost:4173
+npx lighthouse http://localhost:4173/ --only-categories=performance,accessibility --view
+# Trang cần đăng nhập: đăng nhập demo trong trình duyệt, copy cookie gs_session (DevTools → Application → Cookies) rồi
+npx lighthouse http://localhost:4173/tu-do --extra-headers="{\"Cookie\":\"gs_session=<giá trị>\"}" --view
+```
+
+## Deploy (Vercel + MongoDB Atlas + GitHub Actions)
+
+Kiến trúc: Vercel phục vụ web tĩnh (`web/dist`) và một Function Node.js `api/index.ts` cho mọi đường dẫn `/api/*`; MongoDB Atlas (gói free M0) lưu dữ liệu; GitHub Actions chạy bot giá mỗi 3 giờ.
+
+### 1. MongoDB Atlas
+
+1. Tạo tài khoản tại [mongodb.com/atlas](https://www.mongodb.com/atlas) → tạo cluster **M0 (Free)**, chọn vùng gần Việt Nam (vd. Singapore).
+2. **Database Access** → **Add New Database User**: đặt user + mật khẩu mạnh (quyền *Read and write to any database*).
+3. **Network Access** → **Add IP Address** → `0.0.0.0/0` (Vercel và GitHub Actions không có IP cố định).
+4. **Connect** → **Drivers** → copy chuỗi `mongodb+srv://...`, thay `<password>`, thêm `/glowshelf` trước dấu `?`. Đây là `MONGODB_URI`.
+
+### 2. Bot Telegram
+
+1. Chat [@BotFather](https://t.me/BotFather) → `/newbot` → nhận `TELEGRAM_BOT_TOKEN`, nhớ username (`TELEGRAM_BOT_USERNAME`).
+2. Sinh `TELEGRAM_WEBHOOK_SECRET` (lệnh ở bảng biến môi trường).
+3. Không dán token vào chat/issue/commit. Lỡ lộ: `/revoke` trong BotFather, cập nhật token trên Vercel + GitHub, đặt lại webhook (bước 5).
+
+### 3. Khoá Web Push
+
+```bash
+npx web-push generate-vapid-keys
+```
+
+Public key → `VAPID_PUBLIC_KEY` **và** `VITE_VAPID_PUBLIC_KEY`; private key → `VAPID_PRIVATE_KEY`; `VAPID_SUBJECT=mailto:email-cua-ban@example.com`.
+
+### 4. Vercel
+
+1. Đẩy code lên GitHub (nhánh `main`).
+2. Vào [vercel.com](https://vercel.com) → **Add New… → Project** → **Import** repo `GlowShelf`.
+3. Giữ **Root Directory** là gốc repo. Framework, lệnh cài/build và thư mục output lấy từ `vercel.json` (`npm ci`, `npm run build -w web`, `web/dist`), không cần sửa.
+4. **Environment Variables** (Production, và Preview nếu muốn): `MONGODB_URI`, `JWT_SECRET`, `APP_URL`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`, `VITE_VAPID_PUBLIC_KEY`. (`APP_URL` chưa biết thì deploy một lần, lấy domain `https://<tên>.vercel.app`, điền rồi **Redeploy**.)
+5. **Deploy**. Từ đó mỗi lần push `main` Vercel tự deploy; nhánh khác thành bản Preview.
+
+`vercel.json` làm gì: rewrite `/api/(.*)` → Function `/api` (Hono định tuyến theo đường dẫn gốc), mọi đường dẫn khác → `/index.html` (SPA; file tĩnh có thật được phục vụ trước), `maxDuration` 30 giây cho API, cache dài cho `/assets/*` và không cache `sw.js`.
+
+### 5. Đặt webhook Telegram (sau khi deploy)
+
+```bash
+curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook" \
+  -d "url=https://<tên>.vercel.app/api/telegram/webhook" \
+  -d "secret_token=<TELEGRAM_WEBHOOK_SECRET>"
+# Kiểm tra:
+curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getWebhookInfo"
+```
+
+`secret_token` phải trùng `TELEGRAM_WEBHOOK_SECRET` trên Vercel, nếu không webhook luôn trả 401. Đổi domain, token hoặc secret thì chạy lại lệnh này.
+
+### 6. Secrets cho bot (GitHub Actions)
+
+GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**, thêm: `MONGODB_URI`, `APP_URL`, `TELEGRAM_BOT_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET`. Workflow `.github/workflows/price-bot.yml` chạy mỗi 3 giờ (cron `0 */3 * * *`, giờ UTC); chạy thử ngay: tab **Actions → price-bot → Run workflow**. Thiếu khoá nào thì phần đó được bỏ qua, bot vẫn chạy hết lượt.
+
+### 7. Kiểm tra sau deploy
+
+1. Mở `https://<tên>.vercel.app/` → trang chủ hiện. Mở `https://<tên>.vercel.app/api/auth/me` → `{"error":"unauthorized"}` (401) nghĩa là API + DB sẵn sàng (500 → xem **Vercel → Logs**, thường do `MONGODB_URI` hoặc Network Access).
+2. Đăng ký tài khoản, thêm 1 sản phẩm, tải lại trang `/tu-do` (không bị 404 → rewrite SPA đúng).
+3. **Cài đặt → Kết nối Telegram** → mở bot, bấm **Start** → quay lại tải lại trang, app báo đã kết nối.
+4. **Cài đặt → Thông báo đẩy → Thông báo trên thiết bị này** (iPhone: mở Safari → Chia sẻ → **Thêm vào Màn hình chính**, mở app từ màn hình chính rồi mới bật được).
+5. GitHub **Actions → price-bot → Run workflow** → log in report, không lỗi.
+
+## Bot giá (worker)
+
+Mỗi lượt (`worker/src/run.ts`):
+
+1. Lấy mọi link đang theo dõi hỗ trợ được (Shopee có `shopId`/`itemId`, TikTok có id sản phẩm).
+2. Lấy giá: Shopee qua Affiliate Open API (tuần tự, cách 1 giây); TikTok bằng Playwright Chromium headless (tối đa 2 trang song song).
+3. Giá hợp lệ: ghi lịch sử giá, cập nhật giá hiện tại/thấp nhất, rồi xét luật **chạm giá mục tiêu** (giá ≤ mục tiêu) và **giảm giá** (giá ≤ thấp nhất 30 ngày × (1 − ngưỡng%)). Không lấy được giá (captcha, lỗi mạng, giá 0): không ghi, không báo, chỉ đánh dấu `blocked`.
+4. Sự kiện sale **ngày mai** (giờ VN): ai có món "muốn mua" hoặc đặt giá mục tiêu nhận 1 tin.
+5. Gửi qua Telegram và Web Push. Cùng link chỉ báo lại sau 24h hoặc khi giá thấp hơn lần trước; trong giờ im lặng thì để lượt sau.
+
+## Xử lý sự cố
+
+| Triệu chứng | Cách xử lý |
+|-------------|-----------|
+| `Cổng 3000 đang bận` / cổng 5173 bận | Có app khác đang chạy. Tắt nó, hoặc đổi cổng: `PORT=3100 API_PORT=3100 WEB_PORT=5190 npm run dev:local`. Windows xem ai giữ cổng: `netstat -ano \| findstr :3000` rồi `taskkill /PID <pid> /F` |
+| Cổng 27027 bận / `.data/mongo` bị khoá | mongod cũ còn sót: `taskkill /F /IM mongod-x64-win32-8.2.6.exe` (Windows) rồi chạy lại |
+| Vite báo lỗi PostCSS / `package.json` / không tìm thấy module sau khi `git pull` hoặc `npm install` | Dừng Vite (`Ctrl+C`), chạy `npm install`, rồi chạy lại `npm run dev:local`. Vite không tự nạp lại cấu hình/dependency mới |
+| API trên Vercel trả 500, log `MongoServerSelectionError` | Atlas **Network Access** chưa có `0.0.0.0/0`, hoặc sai mật khẩu trong `MONGODB_URI` (ký tự đặc biệt phải URL-encode) |
+| Không nhận tin Telegram | `getWebhookInfo` xem `last_error_message`; 401 = `secret_token` khác `TELEGRAM_WEBHOOK_SECRET`; đổi token thì đặt lại webhook |
+| iPhone không bật được thông báo đẩy | iOS 16.4+ chỉ cho Web Push khi app được **Thêm vào Màn hình chính** và mở từ đó. Cần HTTPS (bản Vercel) và `VITE_VAPID_PUBLIC_KEY` đã đặt lúc build |
+| Link Shopee hiện "chưa hỗ trợ", TikTok hiện "blocked" | Chưa có khoá Shopee Affiliate / TikTok chặn IP máy chủ. Nhập giá tay trong trang chi tiết |
+| `npm run e2e` báo thiếu trình duyệt | `npx playwright install chromium webkit` |
+
+Chi tiết thiết kế: [docs/superpowers/specs/2026-12-03-glowshelf-design.md](docs/superpowers/specs/2026-12-03-glowshelf-design.md). Hướng dẫn cho agent/lập trình viên: [CLAUDE.md](CLAUDE.md).
