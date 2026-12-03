@@ -76,7 +76,11 @@ export function calendarRoutes() {
       const [mine, expiring] = await Promise.all([
         SaleEvent.find({ userId: c.var.userId, date: { $gte: from, $lte: to } }).lean(),
         // expiryAt lưu dạng chuỗi bắt đầu bằng YYYY-MM-DD (có thể kèm giờ ISO): so sánh chuỗi theo tiền tố ngày.
-        Product.find({ userId: c.var.userId, expiryAt: { $gte: from, $lte: `${to}￿` } }, { name: 1, expiryAt: 1 }).lean(),
+        // Món đã hết (status 'het') không còn dùng nên không nhắc hạn sử dụng.
+        Product.find(
+          { userId: c.var.userId, status: { $ne: 'het' }, expiryAt: { $gte: from, $lte: `${to}￿` } },
+          { name: 1, expiryAt: 1 },
+        ).lean(),
       ]);
       const expiries: ExpiryItem[] = expiring
         .map((p) => ({ date: String(p.expiryAt).slice(0, 10), name: p.name, kind: 'expiry' as const, productId: String(p._id) }))

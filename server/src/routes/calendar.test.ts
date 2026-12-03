@@ -87,6 +87,20 @@ describe('calendar routes', () => {
     expect(res.events.map((e: { date: string; kind: string }) => `${e.date}:${e.kind}`)).toEqual(['2027-01-01:double-day', '2027-01-02:expiry']);
   });
 
+  it('range query skips expiry dates of finished products (status het)', async () => {
+    const a = await registerAndLogin(app);
+    await call(a, 'POST', '/api/products', { name: 'Đã hết', category: 'skincare', status: 'het', expiryAt: '2026-10-10' });
+    const using = await jsonOf(await call(a, 'POST', '/api/products', { name: 'Đang dùng', category: 'skincare', status: 'dang-dung', expiryAt: '2026-10-11' }));
+    const wish = await jsonOf(await call(a, 'POST', '/api/products', { name: 'Muốn mua', category: 'skincare', status: 'muon-mua', expiryAt: '2026-10-12' }));
+    const res = await jsonOf(await call(a, 'GET', '/api/calendar?from=2026-10-01&to=2026-10-31'));
+    const expiry = res.events.filter((e: { kind: string }) => e.kind === 'expiry');
+    expect(expiry.map((e: { productId: string }) => e.productId)).toEqual([using.product._id, wish.product._id]);
+    // Chuyển sang "het" -> biến mất khỏi lịch.
+    await call(a, 'PATCH', `/api/products/${using.product._id}`, { status: 'het' });
+    const after = await jsonOf(await call(a, 'GET', '/api/calendar?from=2026-10-01&to=2026-10-31'));
+    expect(after.events.filter((e: { kind: string }) => e.kind === 'expiry').map((e: { name: string }) => e.name)).toEqual(['Muốn mua']);
+  });
+
   it('validates the range: both bounds, real dates, order, max 62 days', async () => {
     const a = await registerAndLogin(app);
     const get = async (qs: string) => (await call(a, 'GET', `/api/calendar?${qs}`)).status;
