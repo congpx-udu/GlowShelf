@@ -1,0 +1,111 @@
+# GlowShelf
+
+**Tủ mỹ phẩm & săn sale cho người thương.**
+
+GlowShelf là web app nhiều người dùng để lưu lại mỹ phẩm đang dùng / muốn mua, gắn link mua (Shopee, TikTok Shop) và nhận thông báo khi có sale để săn đúng lúc.
+
+> Trạng thái: đang xây dựng theo từng task. Phần chưa có code ghi "sẽ bổ sung ở Task N".
+
+## Tính năng
+
+- Tủ đồ mỹ phẩm: lưu tên, thương hiệu, danh mục, trạng thái (đang dùng / hết / muốn mua), ghi chú, đánh giá.
+- Dán link Shopee / TikTok Shop, tự nhận diện sàn (Task 2, 7).
+- Bot giá chạy mỗi 3 giờ trên GitHub Actions: Shopee qua Affiliate Open API, TikTok Shop quét best-effort (Task 9).
+- Báo khi chạm giá mục tiêu, giảm giá mạnh, hoặc sắp có đợt sale lớn (1.1, 2.2 ... 12.12, ngày lương, Black Friday, Tết).
+- Thông báo qua Telegram bot và Web Push (PWA).
+- Lịch sale kèm đếm ngược, biểu đồ lịch sử giá.
+- Giao diện mobile-first, hero 3D (Three.js), animation mượt, tôn trọng `prefers-reduced-motion`.
+
+Chi tiết thiết kế: [docs/superpowers/specs/2026-12-03-glowshelf-design.md](docs/superpowers/specs/2026-12-03-glowshelf-design.md).
+
+## Công nghệ
+
+React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanStack Query · Hono + Mongoose (MongoDB Atlas) chạy trên Vercel serverless · bot giá Node/TS trên GitHub Actions · Zod dùng chung · Vitest + Playwright.
+
+## Cấu trúc thư mục
+
+```
+shared/            Zod schemas, enums, parser URL, tiện ích giá & lịch sale (dùng chung)
+server/            API Hono + Mongoose (sẽ bổ sung ở Task 3-5)
+web/               Vite React app (sẽ bổ sung ở Task 6-8)
+worker/            Bot giá + luật thông báo (sẽ bổ sung ở Task 9)
+api/               Điểm vào Vercel Functions (sẽ bổ sung ở Task 3)
+e2e/               Playwright specs (sẽ bổ sung ở Task 10)
+design-system/     Design system sinh bởi skill ui-ux-pro-max (MASTER.md, tokens.css)
+.claude/skills/    Skill ui-ux-pro-max
+docs/              Spec & plan
+.github/workflows/ price-bot.yml (sẽ bổ sung ở Task 9)
+```
+
+## Cài đặt & chạy local
+
+Yêu cầu: Node 24+, npm 11+, Python 3 (chỉ để chạy script của skill thiết kế).
+
+```bash
+git clone https://github.com/congpx-udu/GlowShelf.git
+cd GlowShelf
+npm install
+cp .env.example .env      # rồi điền giá trị
+```
+
+Lệnh hiện có:
+
+| Lệnh | Tác dụng |
+|------|----------|
+| `npm run typecheck` | `tsc -b` toàn bộ workspace |
+| `npm test` | `vitest run` |
+
+Lệnh `dev` (web + API) và `worker`: sẽ bổ sung ở Task 3, 6, 9.
+
+## Biến môi trường
+
+Xem `.env.example`. Không bao giờ commit `.env`.
+
+| Biến | Mục đích |
+|------|----------|
+| `MONGODB_URI` | Chuỗi kết nối MongoDB Atlas |
+| `JWT_SECRET` | Khóa ký session JWT (HS256) |
+| `APP_URL` | URL gốc của app |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` | Bot Telegram |
+| `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT` | Web Push |
+| `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET` | Shopee Affiliate Open API |
+| `VITE_VAPID_PUBLIC_KEY` | Khóa công khai VAPID cho web |
+
+## Quy trình nhánh & push git
+
+Remote: `origin = https://github.com/congpx-udu/GlowShelf.git`, nhánh chính `main`. Mỗi task làm trên nhánh riêng `feature/NN-<slug>` (NN = số task 2 chữ số).
+
+```bash
+# 1. Tạo nhánh từ main mới nhất
+git checkout main && git pull origin main
+git checkout -b feature/02-shared-schemas
+
+# 2. Commit (Conventional Commits: feat:, fix:, test:, docs:, chore:)
+git add <files>
+git commit -m "feat: add product schemas"
+
+# 3. Push nhánh
+git push -u origin feature/02-shared-schemas
+
+# 4. Merge vào main (giữ lịch sử nhánh) rồi push main
+git checkout main
+git merge --no-ff feature/02-shared-schemas
+git push origin main
+
+# Xem nhánh & lịch sử
+git branch -a
+git log --oneline --graph --all
+```
+
+Không commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpowers/`.
+
+## Kiểm thử
+
+- `npm run typecheck` và `npm test` (hiện có).
+- Test server (mongodb-memory-server): sẽ bổ sung ở Task 3-5.
+- Test worker + `npm run worker -- --dry-run`: sẽ bổ sung ở Task 9.
+- Playwright e2e (iPhone, iPad, desktop) và Lighthouse: sẽ bổ sung ở Task 10.
+
+## Deploy
+
+Vercel (web + API) + MongoDB Atlas free + GitHub Actions (bot). Hướng dẫn đăng ký Shopee Affiliate, BotFather, sinh khóa VAPID và đặt secrets: sẽ bổ sung ở Task 10.

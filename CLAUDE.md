@@ -1,0 +1,80 @@
+# CLAUDE.md - hướng dẫn cho agent (GlowShelf)
+
+GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đúng **GlowShelf**. Mọi chữ hiển thị cho người dùng bằng **tiếng Việt**; mã nguồn, tên biến, tên file bằng tiếng Anh.
+
+## Lệnh
+
+| Lệnh | Tác dụng |
+|------|----------|
+| `npm install` | Cài dependencies cho mọi workspace |
+| `npm run typecheck` | `tsc -b` |
+| `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`) |
+| `npm run dev`, `npm run worker` | Sẽ bổ sung ở Task 3, 6, 9 |
+
+Workspaces hiện có: `shared`. Các task sau thêm `server`, `web`, `worker` vào `workspaces` trong `package.json` khi thư mục của chúng được tạo (npm báo lỗi nếu liệt kê workspace chưa tồn tại), đồng thời thêm project tương ứng vào `vitest.config.ts` và `references` vào `tsconfig.json`.
+
+## Quy ước code
+
+- TypeScript strict, ESM, target ES2022 (`tsconfig.base.json`). Import dùng `@glowshelf/shared`.
+- Giá lưu là **số nguyên VND**; hiển thị bằng `formatVnd()` (`Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND', maximumFractionDigits: 0 })`).
+- Ngày/giờ nghiệp vụ theo múi giờ `Asia/Ho_Chi_Minh`; ngày sale là chuỗi `YYYY-MM-DD`.
+- Enum cố định ở `shared/src/enums.ts`: `Platform`, `Category`, `ProductStatus`, `TrackStatus`, `AlertType`. Không tự thêm giá trị.
+- Session: JWT HS256 (jose) trong cookie `gs_session` (`httpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`). Mật khẩu >= 8 ký tự, bcryptjs cost 10.
+- Mặc định cài đặt: `dropThresholdPct = 10`, giờ im lặng 23:00-07:00, bật cả 2 kênh nếu đã kết nối.
+- Bot cron `0 */3 * * *` (UTC) + `workflow_dispatch`.
+- Secrets chỉ qua biến môi trường, liệt kê ở `.env.example`. Không hard-code.
+
+## Nơi lưu file
+
+| Việc | Thư mục / file |
+|------|----------------|
+| Enum, Zod schema, parser URL, giá, lịch sale dùng chung | `shared/src/` |
+| API Hono (app, db, models, routes, auth, lib) | `server/src/` |
+| Điểm vào Vercel Functions | `api/[...route].ts` |
+| Bot giá (rules, sources, notify, run) | `worker/src/` |
+| Giao diện React (pages, components, lib, three, styles) | `web/src/` |
+| Service worker (push) | `web/src/sw.ts` |
+| Token CSS dùng trong web | `web/src/styles/tokens.css` (sinh từ design system) |
+| Design system chuẩn | `design-system/glowshelf/MASTER.md`, `tokens.css`, `tokens.json` |
+| Skill thiết kế | `.claude/skills/ui-ux-pro-max/` |
+| Workflow cron bot | `.github/workflows/price-bot.yml` |
+| E2E Playwright | `e2e/` |
+| Spec & plan | `docs/superpowers/` |
+
+Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn tại sẽ được các task sau tạo.
+
+## Quy trình nhánh / commit / push
+
+- Remote `origin = https://github.com/congpx-udu/GlowShelf.git`, nhánh chính `main`.
+- Mỗi task làm trên nhánh `feature/NN-<slug>` tách từ `main` mới nhất: `git checkout main && git pull origin main && git checkout -b feature/NN-<slug>`.
+- Implementer chỉ **commit trên nhánh feature**, không merge, không push.
+- Commit theo Conventional Commits (`feat:`, `fix:`, `test:`, `docs:`, `chore:`), dòng cuối: `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+- Controller, sau khi review sạch:
+  ```bash
+  git push -u origin feature/NN-<slug>
+  git checkout main && git merge --no-ff feature/NN-<slug>
+  git push origin main
+  ```
+- Xem nhánh: `git branch -a`; lịch sử: `git log --oneline --graph --all`.
+- Không bao giờ commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpowers/`.
+- Mỗi task cập nhật phần liên quan của `README.md` và `CLAUDE.md` (lệnh mới, thư mục mới, biến env mới).
+
+## Checklist trước khi commit
+
+- [ ] `npm run typecheck` exit 0
+- [ ] `npm test` xanh
+- [ ] Không có `.env`, `node_modules`, `dist`, `.superpowers/` trong `git status`
+- [ ] Không có secret hay hex thô trong component
+- [ ] `README.md` / `CLAUDE.md` đã cập nhật nếu thêm lệnh, thư mục, biến env
+- [ ] Commit message đúng Conventional Commits + dòng Co-Authored-By
+- [ ] Với UI: qua checklist UI bên dưới (và `references/pro-rules.md` của skill)
+
+## Ràng buộc UI (skill ui-ux-pro-max)
+
+- Contrast >= 4.5:1; vùng chạm >= 44x44px; CLS < 0.1.
+- Chỉ dùng icon SVG `lucide-react`, không dùng emoji làm icon.
+- Tôn trọng `prefers-reduced-motion` (cả Framer Motion lẫn Three.js).
+- Bottom nav <= 5 mục trên mobile (< 768px); sidebar từ 768px trở lên.
+- Màu/font/spacing chỉ lấy từ token CSS (`web/src/styles/tokens.css`, sinh từ `design-system/glowshelf/tokens.css`); không viết hex thô trong component.
+- Design system: hồng `#EC4899` / tím `#8B5CF6` trên nền `#FDF2F8`, chữ `#831843`, font Playfair Display (heading) + Inter (body). Chi tiết ở `design-system/glowshelf/MASTER.md`.
+- Chạy script skill từ gốc repo: `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "<query>" ...`.
