@@ -89,3 +89,8 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 ## Products & links API (Task 4)
 - `createApp({ fetchImpl? })` (một object deps duy nhất; Task 5 thêm `sendTelegram`). Routes: `server/src/routes/products.ts` (`/api/products`, `/api/products/:id/links`), `server/src/routes/links.ts` (`/api/links/:id`, `/history`).
 - Mọi truy vấn lọc theo `userId`; không thuộc user hoặc ObjectId sai → 404 `{error:'not-found'}`. Link rút gọn được `server/src/lib/resolveUrl.ts` (`resolveShortUrl`) theo redirect; id TikTok lưu ở `tiktokProductId`.
+
+## Calendar, settings, push, Telegram (Task 5)
+- `createApp({ fetchImpl?, sendTelegram? })`. Routes: `routes/calendar.ts` (`todayVn()` = ngày VN; `days` kẹp 1-366, mặc định 60), `settings.ts`, `push.ts`, `telegram.ts`. Sale có sẵn tính từ `@glowshelf/shared`, `SaleEvent` model chỉ chứa sự kiện riêng của user.
+- `server/src/lib/telegram.ts` là sender thật duy nhất (`sendTelegram(chatId, {text, photoUrl?, buttonUrl?}, token?)`), export từ `@glowshelf/server`; worker (Task 9) import lại, không viết bản thứ hai. Không log/đưa token vào lỗi.
+- Env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET` (so sánh constant-time; chưa đặt -> webhook 401). Đặt webhook: `setWebhook?url=$APP_URL/api/telegram/webhook&secret_token=$TELEGRAM_WEBHOOK_SECRET`.
