@@ -77,6 +77,16 @@ describe('telegram webhook', () => {
     expect(await connected(a)).toBe(false);
   });
 
+  it('link-token khi chưa đặt TELEGRAM_BOT_USERNAME -> 503 telegram-not-configured', async () => {
+    const cookie = await registerAndLogin(app);
+    delete process.env.TELEGRAM_BOT_USERNAME;
+    const r = await call(cookie, 'POST', '/api/telegram/link-token');
+    expect(r.status).toBe(503);
+    expect(await r.json()).toEqual({ error: 'telegram-not-configured' });
+    process.env.TELEGRAM_BOT_USERNAME = '  ';
+    expect((await call(cookie, 'POST', '/api/telegram/link-token')).status).toBe(503);
+  });
+
   it('DELETE /telegram/link disconnects', async () => {
     const a = await registerAndLogin(app);
     await say(78, `/start ${await tokenOf(a)}`);

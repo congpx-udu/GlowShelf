@@ -21,7 +21,7 @@ import { isWebPushConfigured, sendPushToUser, type PushPayload } from './notify/
 
 export type BotDeps = {
   fetchShopee: (ref: { shopId: string; itemId: string }) => Promise<PriceResult>;
-  fetchTiktok: (url: string) => Promise<PriceResult>;
+  fetchTiktok: (url: string, tiktokProductId?: string) => Promise<PriceResult>;
   sendTelegram: (chatId: string, msg: TelegramMessage) => Promise<void>;
   sendPush: (userId: string, payload: PushPayload) => Promise<{ sent: number; removed: number }>;
   sleep: (ms: number) => Promise<void>;
@@ -43,6 +43,8 @@ export type LinkReport = {
   notified: boolean;
   quiet?: boolean;
   deduped?: boolean;
+  /** Giá lạ (< 40% lastPrice) chưa được xác nhận: bỏ qua lượt này. */
+  suspect?: boolean;
 };
 
 export type SaleEventReport = {
@@ -59,7 +61,15 @@ export type BotReport = {
   dryRun: boolean;
   startedAt: string;
   finishedAt: string;
-  summary: { links: number; ok: number; blocked: number; unsupported: number; notified: number; quietSkipped: number };
+  summary: {
+    links: number;
+    ok: number;
+    blocked: number;
+    unsupported: number;
+    suspect: number;
+    notified: number;
+    quietSkipped: number;
+  };
   links: LinkReport[];
   saleEvents: SaleEventReport[];
 };
@@ -68,6 +78,10 @@ const TZ = 'Asia/Ho_Chi_Minh';
 const SHOPEE_DELAY_MS = 1000;
 const TIKTOK_CONCURRENCY = 2;
 const DAY_MS = 86400_000;
+/** Giá mới thấp hơn 40% giá lần trước bị coi là đáng ngờ (đọc nhầm giá sản phẩm khác, lỗi trang...). */
+const SUSPECT_RATIO = 0.4;
+/** Lượt sau trả cùng giá (±2%) thì nhận giá đáng ngờ. */
+const SUSPECT_CONFIRM_TOLERANCE = 0.02;
 
 type LinkLean = ProductLinkDoc & { _id: Types.ObjectId };
 type UserLean = UserDoc & { _id: Types.ObjectId };
@@ -106,7 +120,7 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
     dryRun,
     startedAt,
     finishedAt: startedAt,
-    summary: { links: 0, ok: 0, blocked: 0, unsupported: 0, notified: 0, quietSkipped: 0 },
+    summary: { links: 0, ok: 0, blocked: 0, unsupported: 0, suspect: 0, notified: 0, quietSkipped: 0 },
     links: [],
     saleEvents: [],
   };
@@ -145,14 +159,14 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
         await deps.sendTelegram(user.telegramChatId, msg);
         delivered = true;
       } catch (err) {
-        deps.log(`[telegram] gửi lỗi cho user ${user._id}: ${errMsg(err)}`);
+        deps.log(`[telegram] gửi lỗi: ${errMsg(err)}`);
         if (msg.photoUrl || msg.buttonUrl) {
           // Ảnh/URL nút không hợp lệ làm Telegram từ chối cả tin -> thử lại chỉ với chữ.
           try {
             await deps.sendTelegram(user.telegramChatId, { text });
             delivered = true;
           } catch (err2) {
-            deps.log(`[telegram] gửi lại (chỉ chữ) lỗi cho user ${user._id}: ${errMsg(err2)}`);
+            deps.log(`[telegram] gửi lại (chỉ chữ) lỗi: ${errMsg(err2)}`);
           }
         }
       }
@@ -164,7 +178,7 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
         const r = await deps.sendPush(String(user._id), payload);
         if (r.sent > 0) delivered = true;
       } catch (err) {
-        deps.log(`[push] gửi lỗi cho user ${user._id}: ${errMsg(err)}`);
+        deps.log(`[push] gửi lỗi: ${errMsg(err)}`);
       }
     }
     return delivered;
@@ -225,6 +239,19 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
 
     const price = result.price;
     entry.price = price;
+
+    // Chặn giá lạ (B2): < 40% giá lần trước -> chưa tin, chờ lượt sau xác nhận cùng giá.
+    const last = link.lastPrice;
+    if (last != null && last > 0 && price < last * SUSPECT_RATIO) {
+      const pending = link.suspectPrice;
+      const confirmed = pending != null && pending > 0 && Math.abs(price - pending) <= pending * SUSPECT_CONFIRM_TOLERANCE;
+      if (!confirmed) {
+        entry.suspect = true;
+        report.summary.suspect++;
+        if (!dryRun) await ProductLink.updateOne({ _id: link._id }, { $set: { suspectPrice: price, suspectAt: now } });
+        return;
+      }
+    }
     report.summary.ok++;
     // Lần báo giá (target-hit/price-drop) gần nhất đã gửi được: dùng cho dedupe và mốc baseline.
     const prev = await Notification.findOne({
@@ -234,7 +261,11 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
     })
       .sort({ sentAt: -1 })
       .lean();
-    const min30d = await baselineMin30d(link._id, price, prev?.sentAt ?? undefined);
+    const computed = await baselineMin30d(link._id, price, prev?.sentAt ?? undefined);
+    // Mốc price-drop đang giữ (B1): báo bị hoãn rồi giá giảm tiếp thì mức giảm trung gian không được thành mốc mới.
+    let pendingBaseline = link.pendingDropBaseline ?? undefined;
+    if (pendingBaseline != null && price >= pendingBaseline) pendingBaseline = undefined;
+    const min30d = pendingBaseline != null ? Math.max(computed ?? 0, pendingBaseline) : computed;
     if (min30d != null) entry.min30d = min30d;
 
     if (!dryRun) {
@@ -254,9 +285,19 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
             lastCheckedAt: now,
             trackStatus: 'ok',
           },
+          $unset: {
+            suspectPrice: 1,
+            suspectAt: 1,
+            ...(link.pendingDropBaseline != null && pendingBaseline == null ? { pendingDropBaseline: 1 } : {}),
+          },
         },
       );
     }
+    /** Báo price-drop bị hoãn (giờ im lặng / mọi kênh lỗi): giữ mốc cho các lượt sau. */
+    const holdDropBaseline = async () => {
+      if (dryRun || pendingBaseline != null || min30d == null || !entry.alerts.includes('price-drop')) return;
+      await ProductLink.updateOne({ _id: link._id }, { $set: { pendingDropBaseline: min30d } });
+    };
 
     const user = await getUser(link.userId);
     if (!user) return;
@@ -274,6 +315,7 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
       // Không ghi Notification để lượt sau (ngoài giờ im lặng) vẫn gửi.
       entry.quiet = true;
       report.summary.quietSkipped++;
+      await holdDropBaseline();
       return;
     }
     if (!shouldNotify(prev ? { sentAt: prev.sentAt, price: prev.price } : undefined, price, now)) {
@@ -297,6 +339,9 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
       await Notification.create({ userId: user._id, linkId: link._id, type, price, sentAt: now });
       entry.notified = true;
       report.summary.notified++;
+      if (pendingBaseline != null) await ProductLink.updateOne({ _id: link._id }, { $unset: { pendingDropBaseline: 1 } });
+    } else {
+      await holdDropBaseline();
     }
   }
 
@@ -331,7 +376,7 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
   };
   const runTiktok = () =>
     mapPool(tiktokLinks, TIKTOK_CONCURRENCY, async (link) => {
-      const result = await safeFetch(() => deps.fetchTiktok(link.resolvedUrl ?? link.url));
+      const result = await safeFetch(() => deps.fetchTiktok(link.resolvedUrl ?? link.url, link.tiktokProductId ?? undefined));
       await handleLinkSafe(link, result);
     });
 
@@ -369,32 +414,41 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
     for (const [userId, items] of perUser) {
       const events = [...builtIn, ...(customByUser.get(userId) ?? [])];
       if (!events.length || !items.size) continue;
-      const user = await getUser(userId);
-      if (!user) continue;
-      const entry: SaleEventReport = { userId, eventDate: tomorrow, events, count: items.size, notified: false };
-      report.saleEvents.push(entry);
-      if (isQuiet(user)) {
-        entry.quiet = true;
-        report.summary.quietSkipped++;
-        continue;
+      try {
+        await handleSaleEvent(userId, events, items.size);
+      } catch (err) {
+        // Lỗi của 1 user (DB/gửi) không chặn user khác.
+        deps.log(`[bot] sự kiện sale lỗi: ${errMsg(err)}`);
       }
-      const sent = await Notification.exists({ userId: user._id, type: 'sale-event', eventDate: tomorrow });
-      if (sent) {
-        entry.deduped = true;
-        continue;
-      }
-      if (dryRun) continue;
-      const text = `Ngày mai là ${events.join(', ')} — ${items.size} món trong danh sách muốn mua của bạn`;
-      const appUrl = deps.appUrl?.replace(/\/+$/, '');
-      const delivered = await deliver(user, text, {
-        buttonUrl: appUrl && /^https?:\/\//.test(appUrl) ? `${appUrl}/lich-sale` : undefined,
-        pushUrl: '/lich-sale',
-      });
-      if (delivered) {
-        await Notification.create({ userId: user._id, type: 'sale-event', eventDate: tomorrow, sentAt: now });
-        entry.notified = true;
-        report.summary.notified++;
-      }
+    }
+  }
+
+  async function handleSaleEvent(userId: string, events: string[], count: number): Promise<void> {
+    const user = await getUser(userId);
+    if (!user) return;
+    const entry: SaleEventReport = { userId, eventDate: tomorrow, events, count, notified: false };
+    report.saleEvents.push(entry);
+    if (isQuiet(user)) {
+      entry.quiet = true;
+      report.summary.quietSkipped++;
+      return;
+    }
+    const sent = await Notification.exists({ userId: user._id, type: 'sale-event', eventDate: tomorrow });
+    if (sent) {
+      entry.deduped = true;
+      return;
+    }
+    if (dryRun) return;
+    const text = `Ngày mai là ${events.join(', ')} — ${count} món trong danh sách muốn mua của bạn`;
+    const appUrl = deps.appUrl?.replace(/\/+$/, '');
+    const delivered = await deliver(user, text, {
+      buttonUrl: appUrl && /^https?:\/\//.test(appUrl) ? `${appUrl}/lich-sale` : undefined,
+      pushUrl: '/lich-sale',
+    });
+    if (delivered) {
+      await Notification.create({ userId: user._id, type: 'sale-event', eventDate: tomorrow, sentAt: now });
+      entry.notified = true;
+      report.summary.notified++;
     }
   }
 
@@ -414,17 +468,30 @@ function loadDotEnv(): void {
   }
 }
 
+/**
+ * Dòng in ra log của CLI. Lượt thường (log GitHub Actions có thể công khai) chỉ in 1 dòng tóm tắt, không có
+ * userId/tên sản phẩm/giá; chi tiết từng link chỉ khi `--dry-run` hoặc `--verbose`.
+ */
+export function formatRunOutput(report: BotReport, opts: { verbose: boolean }): string[] {
+  const s = report.summary;
+  const sentByType = new Map<string, number>();
+  for (const l of report.links) if (l.notified && l.alerts[0]) sentByType.set(l.alerts[0], (sentByType.get(l.alerts[0]) ?? 0) + 1);
+  const alerts = sentByType.size ? [...sentByType].map(([t, n]) => `${t}:${n}`).join(',') : 'none';
+  const saleEvents = report.saleEvents.filter((e) => e.notified).length;
+  const summary =
+    `[bot] ${report.dryRun ? '(dry-run) ' : ''}links=${s.links} ok=${s.ok} blocked=${s.blocked} unsupported=${s.unsupported} ` +
+    `suspect=${s.suspect} notified=${s.notified} quietSkipped=${s.quietSkipped} alerts=${alerts} saleEvents=${saleEvents}`;
+  return opts.verbose ? [JSON.stringify(report, null, 2), summary] : [summary];
+}
+
 async function main(): Promise<void> {
   const dryRun = process.argv.includes('--dry-run');
+  const verbose = dryRun || process.argv.includes('--verbose');
   loadDotEnv();
   try {
     await connectDb(process.env.MONGODB_URI);
     const report = await runBot({ dryRun });
-    console.log(JSON.stringify(report, null, 2));
-    const s = report.summary;
-    console.log(
-      `[bot] ${dryRun ? '(dry-run) ' : ''}links=${s.links} ok=${s.ok} blocked=${s.blocked} unsupported=${s.unsupported} notified=${s.notified} quietSkipped=${s.quietSkipped}`,
-    );
+    for (const line of formatRunOutput(report, { verbose })) console.log(line);
   } catch (err) {
     console.error(`[bot] lượt chạy thất bại: ${errMsg(err)}`);
     process.exitCode = 1;

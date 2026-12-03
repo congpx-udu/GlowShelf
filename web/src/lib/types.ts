@@ -18,7 +18,7 @@ export type LinkDTO = {
   lastPrice?: number;
   lowestPrice?: number;
   lastCheckedAt?: string;
-  /** Chưa có trên API hiện tại; nếu server bổ sung thì badge sale hiện được phần trăm. */
+  /** Từ snapshot giá mới nhất (API danh sách/chi tiết sản phẩm); có thì badge sale hiện "−x%". */
   originalPrice?: number;
   discountPct?: number;
 };

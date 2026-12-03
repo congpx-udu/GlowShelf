@@ -19,7 +19,19 @@ export function AuthLayout({ title, children }: { title: string; children: React
   );
 }
 
-/** Địa chỉ chuyển hướng sau đăng nhập: chỉ nhận đường dẫn nội bộ. */
-export function safeNext(next: string | null): string {
-  return next && next.startsWith('/') && !next.startsWith('//') ? next : '/tu-do';
+const FALLBACK_NEXT = '/tu-do';
+
+/**
+ * Địa chỉ chuyển hướng sau đăng nhập: chỉ nhận đường dẫn nội bộ. Trình duyệt coi `\` như `/` và bỏ tab/xuống dòng,
+ * nên `/\evil.com` hay `/<tab>/evil.com` thành `//evil.com` (ra ngoài): chặn các ký tự đó rồi so origin sau khi parse.
+ */
+export function safeNext(next: string | null, origin = window.location.origin): string {
+  if (!next || !next.startsWith('/') || next.startsWith('//') || /[\\\s]/.test(next)) return FALLBACK_NEXT;
+  try {
+    const url = new URL(next, origin);
+    if (url.origin !== origin || !url.pathname.startsWith('/')) return FALLBACK_NEXT;
+    return url.pathname + url.search + url.hash;
+  } catch {
+    return FALLBACK_NEXT;
+  }
 }

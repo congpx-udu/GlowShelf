@@ -14,11 +14,6 @@ export function salePercent(product: ProductDTO): number | undefined {
   return best == null ? undefined : Math.round(best);
 }
 
-export function saleBadgeText(product: ProductDTO): string {
-  const pct = salePercent(product);
-  return pct ? `Đang sale −${pct}%` : 'Đang sale';
-}
-
 /** Ngày hôm nay theo giờ VN, dạng YYYY-MM-DD. */
 export function todayVn(now = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', {

@@ -110,8 +110,8 @@ Dùng DB thật (Atlas) khi chạy local: `cp .env.example .env`, điền `MONGO
 | `npm run typecheck` | Kiểm tra kiểu toàn repo (shared, server, worker, web, api, e2e) |
 | `npm test` | Unit test (Vitest) |
 | `npm run e2e` | Playwright e2e trên iPhone 13, iPad (gen 7), Desktop Chrome |
-| `npm run bot -- --dry-run` | Bot giá 1 lượt, chỉ in report (không ghi DB, không gửi) |
-| `npm run bot` | Bot giá chạy thật |
+| `npm run bot -- --dry-run` | Bot giá 1 lượt, in report chi tiết từng link (không ghi DB, không gửi) |
+| `npm run bot` | Bot giá chạy thật; chỉ in 1 dòng tóm tắt (log GitHub Actions không lộ sản phẩm/giá/user). Thêm `-- --verbose` để in chi tiết |
 
 ## Biến môi trường
 
@@ -244,13 +244,15 @@ curl "https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/getWebhookInfo"
 
 GitHub repo → **Settings → Secrets and variables → Actions → New repository secret**, thêm: `MONGODB_URI`, `APP_URL`, `TELEGRAM_BOT_TOKEN`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY`, `VAPID_SUBJECT`, `SHOPEE_AFFILIATE_APP_ID`, `SHOPEE_AFFILIATE_SECRET`. Workflow `.github/workflows/price-bot.yml` chạy mỗi 3 giờ (cron `0 */3 * * *`, giờ UTC); chạy thử ngay: tab **Actions → price-bot → Run workflow**. Thiếu khoá nào thì phần đó được bỏ qua, bot vẫn chạy hết lượt.
 
+**Lưu ý: GitHub tự tắt workflow theo lịch (cron) khi repo không có hoạt động (commit/push) trong 60 ngày** (repo công khai) và gửi email báo trước. Khi đó bot ngừng chạy dù web vẫn hoạt động. Bật lại: tab **Actions → price-bot → Enable workflow** (hoặc `gh workflow enable price-bot.yml`), rồi **Run workflow** một lần để kiểm tra. Để tránh bị tắt, thỉnh thoảng commit/push lên repo.
+
 ### 7. Kiểm tra sau deploy
 
 1. Mở `https://<tên>.vercel.app/` → trang chủ hiện. Mở `https://<tên>.vercel.app/api/auth/me` → `{"error":"unauthorized"}` (401) nghĩa là API + DB sẵn sàng (500 → xem **Vercel → Logs**, thường do `MONGODB_URI` hoặc Network Access).
 2. Đăng ký tài khoản, thêm 1 sản phẩm, tải lại trang `/tu-do` (không bị 404 → rewrite SPA đúng).
 3. **Cài đặt → Kết nối Telegram** → mở bot, bấm **Start** → quay lại tải lại trang, app báo đã kết nối.
 4. **Cài đặt → Thông báo đẩy → Thông báo trên thiết bị này** (iPhone: mở Safari → Chia sẻ → **Thêm vào Màn hình chính**, mở app từ màn hình chính rồi mới bật được).
-5. GitHub **Actions → price-bot → Run workflow** → log in report, không lỗi.
+5. GitHub **Actions → price-bot → Run workflow** → log có dòng `[bot] links=… ok=… notified=…`, không lỗi.
 
 ## Bot giá (worker)
 
@@ -258,9 +260,10 @@ Mỗi lượt (`worker/src/run.ts`):
 
 1. Lấy mọi link đang theo dõi hỗ trợ được (Shopee có `shopId`/`itemId`, TikTok có id sản phẩm).
 2. Lấy giá: Shopee qua Affiliate Open API (tuần tự, cách 1 giây); TikTok bằng Playwright Chromium headless (tối đa 2 trang song song).
-3. Giá hợp lệ: ghi lịch sử giá, cập nhật giá hiện tại/thấp nhất, rồi xét luật **chạm giá mục tiêu** (giá ≤ mục tiêu) và **giảm giá** (giá ≤ thấp nhất 30 ngày × (1 − ngưỡng%)). Không lấy được giá (captcha, lỗi mạng, giá 0): không ghi, không báo, chỉ đánh dấu `blocked`.
+3. Giá hợp lệ: ghi lịch sử giá, cập nhật giá hiện tại/thấp nhất, rồi xét luật **chạm giá mục tiêu** (giá ≤ mục tiêu) và **giảm giá** (giá ≤ thấp nhất 30 ngày × (1 − ngưỡng%)). Không lấy được giá (captcha, lỗi mạng, giá 0): không ghi, không báo, chỉ đánh dấu `blocked`. Giá thấp hơn 40% giá lần trước bị coi là đáng ngờ (vd. đọc nhầm giá sản phẩm gợi ý): lượt đó bỏ qua, chỉ nhận khi lượt sau ra cùng giá (±2%). TikTok chỉ lấy giá nằm trong dữ liệu của đúng id sản phẩm trong link.
 4. Sự kiện sale **ngày mai** (giờ VN): ai có món "muốn mua" hoặc đặt giá mục tiêu nhận 1 tin.
-5. Gửi qua Telegram và Web Push. Cùng link chỉ báo lại sau 24h hoặc khi giá thấp hơn lần trước; trong giờ im lặng thì để lượt sau.
+5. Gửi qua Telegram và Web Push. Cùng link chỉ báo lại sau 24h hoặc khi giá thấp hơn lần trước; trong giờ im lặng (hoặc khi mọi kênh gửi lỗi) thì để lượt sau, và mốc "30 ngày" được giữ lại nên giá giảm tiếp trong đêm vẫn được báo đúng mức giảm vào buổi sáng.
+6. Log: lượt thường chỉ in 1 dòng tóm tắt (số link theo trạng thái, số cảnh báo đã gửi theo loại); `--dry-run`/`--verbose` mới in chi tiết.
 
 ## Xử lý sự cố
 
@@ -274,5 +277,8 @@ Mỗi lượt (`worker/src/run.ts`):
 | iPhone không bật được thông báo đẩy | iOS 16.4+ chỉ cho Web Push khi app được **Thêm vào Màn hình chính** và mở từ đó. Cần HTTPS (bản Vercel) và `VITE_VAPID_PUBLIC_KEY` đã đặt lúc build |
 | Link Shopee hiện "chưa hỗ trợ", TikTok hiện "blocked" | Chưa có khoá Shopee Affiliate / TikTok chặn IP máy chủ. Nhập giá tay trong trang chi tiết |
 | `npm run e2e` báo thiếu trình duyệt | `npx playwright install chromium webkit` |
+| Bot không chạy nữa (Actions không có lượt mới) | GitHub đã tắt workflow theo lịch sau 60 ngày repo không hoạt động: **Actions → price-bot → Enable workflow** |
+| "Kết nối Telegram" báo máy chủ chưa cấu hình | Thiếu `TELEGRAM_BOT_USERNAME` trên Vercel (API trả 503 `telegram-not-configured`): đặt biến rồi Redeploy |
+| Sau khi deploy, app báo "Đã có lỗi" | Tab đang mở xin chunk của bản cũ (đã xoá): bấm **Tải lại**. App tự tải lại 1 lần khi gặp lỗi này |
 
 Chi tiết thiết kế: [docs/superpowers/specs/2026-12-03-glowshelf-design.md](docs/superpowers/specs/2026-12-03-glowshelf-design.md). Hướng dẫn cho agent/lập trình viên: [CLAUDE.md](CLAUDE.md).

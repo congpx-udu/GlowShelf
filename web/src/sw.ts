@@ -1,7 +1,28 @@
 /// <reference lib="webworker" />
-import { cleanupOutdatedCaches, precacheAndRoute } from 'workbox-precaching';
+import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching';
+import { NavigationRoute, registerRoute } from 'workbox-routing';
+import { NetworkFirst } from 'workbox-strategies';
 
 declare const self: ServiceWorkerGlobalScope;
+
+// Điều hướng (HTML) đi mạng trước: luôn lấy index.html mới nhất (trỏ đúng chunk của bản deploy hiện tại), tránh
+// index.html cũ trong precache xin chunk đã bị xoá -> màn hình trắng. Offline/mạng chậm -> bản đã lưu, rồi index.html
+// trong precache. Đăng ký TRƯỚC precacheAndRoute, nếu không route precache (cache-first) bắt `/` -> index.html trước.
+const pages = new NetworkFirst({ cacheName: 'gs-pages', networkTimeoutSeconds: 5 });
+registerRoute(
+  new NavigationRoute(
+    async (options) => {
+      try {
+        const res = await pages.handle(options);
+        if (res) return res;
+      } catch {
+        /* offline và chưa có bản lưu -> dùng precache */
+      }
+      return (await matchPrecache('/index.html')) ?? Response.error();
+    },
+    { denylist: [/^\/api(\/|$)/] },
+  ),
+);
 
 cleanupOutdatedCaches();
 precacheAndRoute(self.__WB_MANIFEST);
@@ -44,9 +65,14 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(async (clients) => {
       for (const c of clients) {
         if (new URL(c.url).origin === self.location.origin && 'focus' in c) {
-          await c.focus();
-          if ('navigate' in c) await (c as WindowClient).navigate(url);
-          return;
+          try {
+            await c.focus();
+            // navigate() ném lỗi khi cửa sổ không do SW này điều khiển (includeUncontrolled) hoặc trình duyệt từ chối.
+            if ('navigate' in c && (await (c as WindowClient).navigate(url))) return;
+          } catch {
+            /* mở cửa sổ mới bên dưới */
+          }
+          break;
         }
       }
       await self.clients.openWindow(url);

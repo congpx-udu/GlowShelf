@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
 import { Loader2, LogOut } from 'lucide-react';
 import { BottomNav } from './BottomNav';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Logo } from './Logo';
 import { Sidebar } from './Sidebar';
 import { DESKTOP_QUERY, useMediaQuery } from '../lib/useMediaQuery';
@@ -79,9 +80,12 @@ export function AppShell() {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: reduce ? 0 : 0.22, ease: 'easeOut' }}
         >
-          <Suspense fallback={pageFallback}>
-            <Outlet />
-          </Suspense>
+          {/* Boundary trong motion.div có key = pathname: đổi trang là boundary mới, nav vẫn dùng được khi trang lỗi. */}
+          <ErrorBoundary variant="section">
+            <Suspense fallback={pageFallback}>
+              <Outlet />
+            </Suspense>
+          </ErrorBoundary>
         </motion.div>
       </main>
       {!isDesktop && <BottomNav />}

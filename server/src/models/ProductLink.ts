@@ -20,6 +20,11 @@ const productLinkSchema = new Schema(
     lowestPrice: Number,
     lastCheckedAt: Date,
     trackStatus: { type: String, enum: TRACK_STATUSES, default: 'pending' },
+    // Bot: mốc price-drop đang giữ (báo bị hoãn vì giờ im lặng/gửi lỗi), để giá giảm tiếp không tự thành mốc mới.
+    pendingDropBaseline: Number,
+    // Bot: giá lạ (< 40% lastPrice) chờ xác nhận ở lượt sau.
+    suspectPrice: Number,
+    suspectAt: Date,
   },
   { timestamps: true },
 );

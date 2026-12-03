@@ -9,7 +9,7 @@
   },
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api" },
-    { "source": "/((?!api/|api$).*)", "destination": "/index.html" }
+    { "source": "/((?!api/|api$|assets/)(?!.*\\.[A-Za-z0-9]+$).*)", "destination": "/index.html" }
   ],
   "headers": [
     {
