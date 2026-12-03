@@ -70,9 +70,10 @@ function useGlowTexture(palette: ScenePalette) {
     if (ctx) {
       ctx.fillStyle = palette.background;
       ctx.fillRect(0, 0, size, size);
+      // Quầng mận (như .hero-glow) + chút hồng ấm phía sau chai nước hoa: thuỷ tinh khúc xạ được màu nền.
       const blobs: [number, number, number, string][] = [
-        [0.38, 0.42, 0.42, withAlpha(palette.secondary, 0.85)],
-        [0.66, 0.6, 0.36, withAlpha(palette.accent, 0.3)],
+        [0.56, 0.4, 0.5, withAlpha(palette.glow, 0.95)],
+        [0.5, 0.56, 0.3, withAlpha(palette.rose, 0.14)],
       ];
       for (const [cx, cy, r, color] of blobs) {
         const g = ctx.createRadialGradient(cx * size, cy * size, 0, cx * size, cy * size, r * size);

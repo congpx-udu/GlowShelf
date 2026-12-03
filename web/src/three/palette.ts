@@ -2,25 +2,31 @@ import { Color, SRGBColorSpace } from 'three';
 
 /** Màu cảnh 3D đọc từ token CSS (:root) lúc chạy, để không có hex thô trong component. */
 export type ScenePalette = {
-  primary: string;
-  primaryStrong: string;
-  secondary: string;
-  accent: string;
+  /** Hồng phấn: dung dịch, đầu son, đèn viền trái. */
+  rose: string;
+  /** Hồng nhạt hơn: tint thuỷ tinh. */
+  roseLight: string;
+  /** Champagne: nắp, vòng kim loại, đèn viền phải. */
+  gold: string;
+  /** Mận đậm: vỏ son, nền hồng nhạt. */
+  plum: string;
+  /** Quầng sáng mận sau sản phẩm. */
+  glow: string;
   background: string;
   card: string;
+  /** Kem ấm: đèn chính. */
   foreground: string;
-  border: string;
 };
 
 const TOKENS: Record<keyof ScenePalette, string> = {
-  primary: '--color-primary',
-  primaryStrong: '--color-primary-strong',
-  secondary: '--color-secondary',
-  accent: '--color-accent',
+  rose: '--color-primary',
+  roseLight: '--color-primary-strong',
+  gold: '--color-gold',
+  plum: '--color-primary-soft',
+  glow: '--color-glow',
   background: '--color-background',
   card: '--color-card',
   foreground: '--color-foreground',
-  border: '--color-border',
 };
 
 export function readPalette(root: Element = document.documentElement): ScenePalette {
