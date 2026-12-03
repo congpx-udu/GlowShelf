@@ -11,9 +11,9 @@ GlowShelf: "Tủ mỹ phẩm & săn sale cho người thương". Tên viết đ�
 | `npm test` | `vitest run --passWithNoTests` (cấu hình ở `vitest.config.ts`, dùng `test.projects`: shared, server, web) |
 | `npx vitest run server` | Chỉ test server (mongodb-memory-server; cần mạng lần đầu để tải mongod) |
 | `npx vitest run web` | Chỉ test web (jsdom + Testing Library) |
-| `npm run dev:local` | API + Vite cùng lúc (`concurrently`); `server/src/dev.ts --local`: Mongo nhúng persist ở `.data/mongo` (wiredTiger, port 27027, gitignore) nếu chưa đặt `MONGODB_URI`, tự seed tài khoản demo `demo@glowshelf.vn` / `GlowShelf@2026`. Vite tự nhảy sang 5174 nếu 5173 bận |
+| `npm run dev:local` | API + Vite cùng lúc (`concurrently`); `server/src/dev.ts --local`: LUÔN dùng Mongo nhúng persist ở `.data/mongo` (wiredTiger, port 27027, gitignore), bỏ qua `MONGODB_URI` (in 1 dòng); mongod sót đúng `.data/mongo` được ping rồi dùng lại, cổng bị chương trình khác chiếm thì báo lỗi; tắt bằng SIGINT/SIGTERM/SIGBREAK hoặc lỗi listen đều qua `shutdown()`; tự seed tài khoản demo `demo@glowshelf.vn` / `GlowShelf@2026`. Vite tự nhảy sang 5174 nếu 5173 bận |
 | `npm run dev:local:api` | Chỉ API của `dev:local` |
-| `npm run seed:demo` | `server/src/dev/seedDemoCli.ts`: seed demo idempotent (theo email/tên sản phẩm/tên sự kiện); dùng `MONGODB_URI`, mongod của `dev:local` đang chạy, hoặc tự bật Mongo nhúng. Reset: xoá `.data/` |
+| `npm run seed:demo` | `server/src/dev/seedDemoCli.ts`: seed demo idempotent (theo email/tên sản phẩm/tên sự kiện); Mongo nhúng (dùng lại mongod của `dev:local` nếu đang chạy) hoặc `MONGODB_URI` chỉ khi host loopback (`canSeedUri` ở `dev/localMongo.ts`; DB từ xa cần `ALLOW_REMOTE_SEED=1`). Reset: xoá `.data/`. Mongod sót: `taskkill /F /IM mongod-x64-win32-8.2.6.exe` |
 | `npm run dev -w server` | API dev ở `http://localhost:3000` (`server/src/dev.ts`, đọc `.env` ở gốc nếu có; cần `MONGODB_URI`). Dev (không phải production) thiếu `JWT_SECRET`/`APP_URL` thì `server/src/dev/devEnv.ts` điền giá trị dev + cảnh báo |
 | `npm run dev -w web` | Vite dev ở `http://localhost:5173`, proxy `/api` -> `localhost:3000` (chạy cùng lúc với server) |
 | `npm run build -w web` | Typecheck web + build production vào `web/dist` |
@@ -30,7 +30,7 @@ Workspaces hiện có: `shared`, `server`, `web`. Task sau thêm `worker` vào `
 - Session: JWT HS256 (jose) trong cookie `gs_session` (`httpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000`). Mật khẩu >= 8 ký tự, bcryptjs cost 10.
 - Mặc định cài đặt: `dropThresholdPct = 10`, giờ im lặng 23:00-07:00, bật cả 2 kênh nếu đã kết nối.
 - Bot cron `0 */3 * * *` (UTC) + `workflow_dispatch`.
-- Secrets chỉ qua biến môi trường, liệt kê ở `.env.example`. Không hard-code.
+- Secrets chỉ qua biến môi trường, liệt kê ở `.env.example`. Không hard-code. Chỉ một file `.env` ở gốc repo: server đọc `../.env`, Vite đọc `VITE_*` từ gốc qua `envDir` (`web/vite.config.ts`); không dùng `web/.env`.
 
 ## Nơi lưu file
 

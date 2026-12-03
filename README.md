@@ -56,7 +56,7 @@ npm run dev:local
 ```
 
 - Chạy cùng lúc API (`http://localhost:3000`) và web Vite (`http://localhost:5173`; nếu cổng 5173 đang bận, Vite tự chuyển sang 5174, xem dòng `Local:` trong terminal). Nếu bạn đã tự chạy Vite ở terminal khác, chỉ cần `npm run dev:local:api`.
-- Không cần `.env`: MongoDB được nhúng sẵn (mongodb-memory-server, lần đầu tải mongod ~100MB), dữ liệu lưu ở thư mục `.data/mongo` nên **còn nguyên sau khi tắt/mở lại**. Nếu đã đặt `MONGODB_URI` thì dùng DB đó.
+- Không cần `.env`: MongoDB được nhúng sẵn (mongodb-memory-server, lần đầu tải mongod ~100MB), dữ liệu lưu ở thư mục `.data/mongo` nên **còn nguyên sau khi tắt/mở lại**. `dev:local` **luôn** dùng Mongo nhúng và bỏ qua `MONGODB_URI` trong `.env` (để tài khoản demo mật khẩu công khai không bao giờ bị tạo trên DB thật). Muốn dùng DB thật (Atlas): `npm run dev -w server` + `npm run dev -w web`.
 - Thiếu `JWT_SECRET` / `APP_URL` thì dùng giá trị dev cố định (in cảnh báo). Không bao giờ áp dụng khi `NODE_ENV=production`.
 - Tài khoản mẫu được tạo tự động (8 món mỹ phẩm, 30 ngày lịch sử giá, 2 sự kiện riêng):
 
@@ -64,7 +64,8 @@ npm run dev:local
   |-------|----------|
   | `demo@glowshelf.vn` | `GlowShelf@2026` |
 
-- Tạo lại dữ liệu mẫu bị thiếu: `npm run seed:demo` (chạy lại không bị nhân đôi).
+- Tạo lại dữ liệu mẫu bị thiếu: `npm run seed:demo` (chạy lại không bị nhân đôi). Lệnh này **từ chối** `MONGODB_URI` không phải `localhost`/`127.0.0.1`/`::1` (vd. Atlas), trừ khi đặt rõ `ALLOW_REMOTE_SEED=1`.
+- Tắt: `Ctrl+C` (API tắt kèm mongod). Nếu lần sau báo cổng 27027 bận hoặc `.data/mongo` bị khoá do mongod cũ còn sót: `taskkill /F /IM mongod-x64-win32-8.2.6.exe` (Windows) rồi chạy lại. Nếu mongod sót dùng đúng `.data/mongo` thì `dev:local` tự dùng lại nó.
 - Làm lại từ đầu: tắt `dev:local`, xoá thư mục `.data/` (`rm -rf .data` hoặc `Remove-Item -Recurse -Force .data`), rồi chạy lại `npm run dev:local`.
 
 ## Cài đặt & chạy local
@@ -84,9 +85,9 @@ Lệnh hiện có:
 |------|----------|
 | `npm run typecheck` | `tsc -b` (shared, server) rồi `tsc -p web --noEmit` (web không dùng project references vì Vite/noEmit) |
 | `npm test` | `vitest run --passWithNoTests` (project: shared, server, web) |
-| `npm run dev:local` | API + web cùng lúc, Mongo nhúng (`.data/mongo`), tự tạo tài khoản demo (xem mục trên) |
+| `npm run dev:local` | API + web cùng lúc, luôn dùng Mongo nhúng (`.data/mongo`, bỏ qua `MONGODB_URI`), tự tạo tài khoản demo (xem mục trên) |
 | `npm run dev:local:api` | Chỉ API của `dev:local` (khi đã chạy Vite riêng) |
-| `npm run seed:demo` | Tạo tài khoản demo + dữ liệu mẫu (idempotent; `MONGODB_URI` hoặc Mongo nhúng) |
+| `npm run seed:demo` | Tạo tài khoản demo + dữ liệu mẫu (idempotent; Mongo nhúng, hoặc `MONGODB_URI` loopback; DB từ xa cần `ALLOW_REMOTE_SEED=1`) |
 | `npm run dev -w server` | API dev `http://localhost:3000` (cần `MONGODB_URI` trong `.env`; thiếu `JWT_SECRET`/`APP_URL` dùng mặc định dev) |
 | `npm run dev -w web` | Web dev `http://localhost:5173`, proxy `/api` -> `localhost:3000` |
 | `npm run build -w web` | Typecheck + build production web (`web/dist`) |
@@ -95,7 +96,7 @@ Test server: `npx vitest run server` (mongodb-memory-server, lần đầu tải 
 
 ## Biến môi trường
 
-Xem `.env.example`. Không bao giờ commit `.env`.
+Xem `.env.example`. Chỉ có **một** file `.env` ở gốc repo, dùng chung cho server và web (Vite đọc `VITE_*` từ gốc nhờ `envDir` trong `web/vite.config.ts`; không tạo `web/.env`). Không bao giờ commit `.env`.
 
 | Biến | Mục đích |
 |------|----------|
