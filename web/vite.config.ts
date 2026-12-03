@@ -27,13 +27,14 @@ export default defineConfig({
         start_url: '/tu-do',
         scope: '/',
         display: 'standalone',
-        // Khớp --color-background / --color-primary trong tokens.css (manifest không đọc được CSS var).
-        background_color: '#FDF2F8',
-        theme_color: '#EC4899',
+        // Khớp --color-background trong tokens.css (manifest không đọc được CSS var). Rose Noir: thanh trạng thái tối.
+        background_color: '#16101A',
+        theme_color: '#16101A',
         icons: [
-          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: '/icons/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+          { src: '/icons/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
     }),
@@ -47,8 +48,9 @@ export default defineConfig({
       },
     },
   },
+  // Cổng dev đổi được qua env để chạy song song nhiều bản (vd. worktree): WEB_PORT (mặc định 5173), API_PORT (mặc định 3000).
   server: {
-    port: 5173,
-    proxy: { '/api': 'http://localhost:3000' },
+    port: Number(process.env.WEB_PORT ?? 5173),
+    proxy: { '/api': `http://localhost:${process.env.API_PORT ?? 3000}` },
   },
 });

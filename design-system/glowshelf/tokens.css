@@ -1,34 +1,41 @@
-/* Design Tokens - Auto-generated */
-/* Do not edit directly - modify tokens.json instead */
-
-/* === PRIMITIVES === */
-:root {
-
-}
+/* Design Tokens - GlowShelf Rose Noir (2026-12-03, user-approved). Generated from tokens.json. */
+/* Dark only: the app sets color-scheme: dark. Copy of the semantic layer used by web/src/styles/tokens.css. */
 
 /* === SEMANTIC === */
 :root {
-  --color-primary: #EC4899;
-  --color-on-primary: #000000;
-  --color-secondary: #F9A8D4;
-  --color-on-secondary: #0F172A;
-  --color-accent: #8B5CF6;
-  --color-on-accent: #000000;
-  --color-background: #FDF2F8;
-  --color-foreground: #831843;
-  --color-card: #FFFFFF;
-  --color-card-foreground: #831843;
-  --color-muted: #F1EEF5;
-  --color-muted-foreground: #475569;
-  --color-border: #FBCFE8;
-  --color-destructive: #DC2626;
-  --color-on-destructive: #FFFFFF;
-  --color-ring: #EC4899;
-  --font-heading: "Playfair Display", serif;
-  --font-body: Inter, sans-serif;
-}
-
-/* === COMPONENTS === */
-:root {
-
+  color-scheme: dark;
+  --color-background: #16101A;
+  --color-surface-sunken: #120D16;
+  --color-card: #1F1724;
+  --color-muted: #2A2030;
+  --color-foreground: #F4ECE7;
+  --color-card-foreground: #F4ECE7;
+  --color-muted-foreground: #B5A6B0;
+  --color-border: #2C2231;
+  --color-border-strong: #463A4C;
+  --color-input: #7A6A7E;
+  --color-primary: #E3A8B5;
+  --color-on-primary: #1A0F16;
+  --color-primary-strong: #EDB9C4;
+  --color-primary-soft: #3A2333;
+  --color-gold: #D4B483;
+  --color-on-gold: #1A120A;
+  --color-destructive: #E0707A;
+  --color-on-destructive: #1A0F16;
+  --color-destructive-strong: #F59E8B;
+  --color-destructive-soft: #3A1E24;
+  --color-event-sale: #E3A8B5;
+  --color-event-payday: #D4B483;
+  --color-event-mega: #B9A3E3;
+  --color-event-tet: #EFAF85;
+  --color-event-custom: #9CC9B4;
+  --color-event-expiry: #F28A8A;
+  --color-ring: #E3A8B5;
+  --color-glow: #4A2C42;
+  --color-glow-mid: #221726;
+  --color-thumb-from: #2B1F31;
+  --color-thumb-to: #1C1520;
+  --color-overlay: rgb(8 5 10 / 0.72);
+  --font-heading: "Cormorant Garamond", "Times New Roman", serif;
+  --font-body: Manrope, system-ui, sans-serif;
 }

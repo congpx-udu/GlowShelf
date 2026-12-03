@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GlowShelf directions</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500&family=Manrope:wght@400;500;600;700&family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;1,9..144,500&family=Inter:wght@400;500;600&family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:system-ui;background:#0e0e10;color:#ddd;padding:32px}
+  h1.page{font:600 22px/1.3 system-ui;color:#fff;margin-bottom:6px}
+  p.page{color:#999;font-size:14px;margin-bottom:28px}
+  .dir{border-radius:20px;overflow:hidden;margin-bottom:40px;background:var(--bg);color:var(--fg);font-family:var(--body)}
+  .dir-head{display:flex;justify-content:space-between;align-items:baseline;padding:22px 32px;border-bottom:1px solid var(--line)}
+  .dir-head h2{font-family:var(--display);font-weight:600;font-size:30px;letter-spacing:.2px}
+  .dir-head span{font-size:13px;color:var(--muted)}
+  .swatches{display:flex;gap:8px;padding:14px 32px;border-bottom:1px solid var(--line)}
+  .sw{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-right:14px}
+  .sw i{width:22px;height:22px;border-radius:6px;border:1px solid var(--line);display:inline-block}
+  .grid{display:grid;grid-template-columns:1.35fr 1.25fr .62fr;gap:22px;padding:26px 32px 32px}
+  .frame{border-radius:16px;overflow:hidden;border:1px solid var(--line);background:var(--bg)}
+  .label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:8px}
+  /* landing */
+  .nav{display:flex;justify-content:space-between;align-items:center;padding:16px 22px}
+  .logo{display:flex;align-items:center;gap:10px;font-family:var(--display);font-size:22px;font-weight:600;color:var(--fg)}
+  .logo svg{width:34px;height:34px}
+  .nav-r{display:flex;gap:10px;align-items:center}
+  .btn{font:600 14px/1 var(--body);border-radius:999px;padding:12px 20px;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+  .btn-primary{background:var(--accent);color:var(--on-accent)}
+  .btn-ghost{background:transparent;color:var(--fg);border-color:var(--line-strong)}
+  .btn-link{background:transparent;color:var(--fg);padding:12px 8px}
+  .hero{display:grid;grid-template-columns:1.1fr .9fr;gap:10px;padding:18px 22px 26px;align-items:center}
+  .eyebrow{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--accent-text);margin-bottom:14px}
+  .hero h3{font-family:var(--display);font-weight:500;font-size:44px;line-height:1.04;margin-bottom:14px}
+  .hero h3 em{font-style:italic;color:var(--accent-text)}
+  .hero p{color:var(--muted);font-size:15px;line-height:1.55;margin-bottom:22px;max-width:34ch}
+  .ctas{display:flex;gap:10px;align-items:center}
+  .visual{aspect-ratio:1;border-radius:24px;background:var(--hero-bg);position:relative;overflow:hidden}
+  .bottle{position:absolute;border-radius:14px 14px 18px 18px;background:var(--glass);border:1px solid var(--glass-line);backdrop-filter:blur(2px)}
+  .cap{position:absolute;border-radius:6px;background:var(--cap)}
+  /* app */
+  .app{display:grid;grid-template-columns:150px 1fr;min-height:100%}
+  .side{background:var(--side);padding:16px 12px;border-right:1px solid var(--line)}
+  .side .logo{font-size:18px;margin-bottom:22px}
+  .side .logo svg{width:26px;height:26px}
+  .nav-item{display:flex;align-items:center;gap:10px;font-size:13px;padding:10px 12px;border-radius:10px;color:var(--muted);margin-bottom:4px}
+  .nav-item.on{background:var(--nav-on);color:var(--fg);font-weight:600}
+  .nav-item b{width:14px;height:14px;border-radius:4px;border:1.6px solid currentColor;display:inline-block}
+  .main{padding:18px 20px}
+  .main-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}
+  .main-top h4{font-family:var(--display);font-weight:600;font-size:26px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}
+  .stat small{display:block;font-size:11px;color:var(--muted);margin-bottom:6px}
+  .stat strong{font-family:var(--display);font-size:22px;font-weight:600}
+  .stat.hl{background:var(--accent-soft);border-color:transparent}
+  .chips{display:flex;gap:6px;margin-bottom:14px}
+  .chip{font-size:12px;padding:7px 12px;border-radius:999px;border:1px solid var(--line-strong);color:var(--muted)}
+  .chip.on{background:var(--fg);color:var(--bg);border-color:var(--fg)}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .thumb{height:92px;background:var(--thumb);position:relative}
+  .thumb .bottle{left:50%;transform:translateX(-50%);bottom:12px;width:30px;height:56px}
+  .thumb .cap{left:50%;transform:translateX(-50%);bottom:66px;width:16px;height:12px}
+  .badge{position:absolute;top:8px;left:8px;font-size:11px;font-weight:700;padding:4px 8px;border-radius:999px;background:var(--badge);color:var(--on-badge)}
+  .card-b{padding:10px 12px}
+  .card-b small{font-size:11px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase}
+  .card-b p{font-size:13px;font-weight:600;margin:4px 0 8px;line-height:1.3}
+  .price{display:flex;gap:8px;align-items:baseline}
+  .price b{font-size:15px;color:var(--price)}
+  .price s{font-size:12px;color:var(--muted)}
+  /* mobile */
+  .phone{border-radius:28px;border:1px solid var(--line-strong);background:var(--bg);padding:16px 14px;height:100%}
+  .phone .logo{justify-content:center;margin:18px 0 6px;font-size:22px}
+  .phone .sub{text-align:center;font-size:12px;color:var(--muted);margin-bottom:22px}
+  .phone h5{font-family:var(--display);font-weight:600;font-size:24px;margin-bottom:14px}
+  .field{margin-bottom:12px}
+  .field label{display:block;font-size:12px;font-weight:600;margin-bottom:6px}
+  .field div{height:42px;border-radius:12px;border:1px solid var(--line-strong);background:var(--card)}
+  .phone .btn{width:100%;margin-top:6px;padding:14px}
+  .phone .alt{text-align:center;font-size:12px;color:var(--muted);margin-top:14px}
+  .phone .alt a{color:var(--accent-text);font-weight:600}
+  .why{padding:0 32px 26px;font-size:14px;line-height:1.6;color:var(--muted)}
+  .why b{color:var(--fg)}
+</style>
+</head>
+<body>
+<h1 class="page">GlowShelf — 3 hướng thiết kế lại</h1>
+<p class="page">Mỗi hướng có logo, trang landing (header + 2 nút), trang quản lý (Tủ đồ) và form đăng nhập trên điện thoại. Chọn 1 hướng (hoặc mix).</p>
+
+<!-- LOGO symbol reused: arch mirror + bottle + sparkle -->
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logo" viewBox="0 0 40 40">
+    <path d="M8 36V17a12 12 0 0 1 24 0v19" fill="none" stroke="var(--logo-a)" stroke-width="2.4" stroke-linecap="round"/>
+    <line x1="5" y1="36" x2="35" y2="36" stroke="var(--logo-a)" stroke-width="2.4" stroke-linecap="round"/>
+    <rect x="16.5" y="22" width="7" height="12" rx="2.2" fill="var(--logo-b)"/>
+    <rect x="18" y="18.5" width="4" height="3.5" rx="1" fill="var(--logo-a)"/>
+    <path d="M27 9.5l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="var(--logo-b)"/>
+  </symbol>
+</svg>
+
+<!-- ============ A: ROSE NOIR ============ -->
+<section class="dir" style="
+  --bg:#16101A;--fg:#F4ECE7;--muted:#B5A6B0;--line:#2C2231;--line-strong:#463A4C;
+  --card:#1F1724;--side:#120D16;--nav-on:#2A2030;
+  --accent:#E3A8B5;--on-accent:#1A0F16;--accent-text:#EDB9C4;--accent-soft:#3A2333;
+  --display:'Cormorant Garamond',serif;--body:'Manrope',sans-serif;
+  --hero-bg:radial-gradient(120% 90% at 70% 20%,#4A2C42 0%,#221726 55%,#16101A 100%);
+  --glass:linear-gradient(160deg,rgba(255,220,230,.28),rgba(255,255,255,.06));--glass-line:rgba(255,230,236,.35);--cap:#D4B483;
+  --thumb:linear-gradient(160deg,#2B1F31,#1C1520);--badge:#D4B483;--on-badge:#1A120A;--price:#F4ECE7;
+  --logo-a:#D4B483;--logo-b:#E3A8B5">
+  <div class="dir-head"><h2>A · Rose Noir</h2><span>Tối, sang, kiểu boutique đêm — hồng phấn + vàng champagne trên nền mận đen</span></div>
+  <div class="swatches">
+    <span class="sw"><i style="background:#16101A"></i>Nền #16101A</span><span class="sw"><i style="background:#1F1724"></i>Thẻ #1F1724</span>
+    <span class="sw"><i style="background:#E3A8B5"></i>Hồng phấn #E3A8B5</span><span class="sw"><i style="background:#D4B483"></i>Champagne #D4B483</span>
+    <span class="sw"><i style="background:#F4ECE7"></i>Chữ #F4ECE7</span><span class="sw">Font: Cormorant Garamond + Manrope</span>
+  </div>
+  <div class="grid">
+    <div><div class="label">Landing</div><div class="frame">
+      <div class="nav"><div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div>
+        <div class="nav-r"><button class="btn btn-link">Đăng nhập</button><button class="btn btn-primary">Bắt đầu miễn phí</button></div></div>
+      <div class="hero"><div><div class="eyebrow">Tủ mỹ phẩm & săn sale</div>
+        <h3>Mỗi món yêu thích, <em>đúng giá</em> đẹp nhất.</h3>
+        <p>Lưu lại mỹ phẩm người thương đang dùng, theo dõi giá Shopee & TikTok, nhận báo khi sale.</p>
+        <div class="ctas"><button class="btn btn-primary">Bắt đầu miễn phí</button><button class="btn btn-ghost">Xem cách hoạt động</button></div></div>
+        <div class="visual"><div class="bottle" style="left:22%;top:30%;width:22%;height:48%"></div><div class="cap" style="left:28%;top:22%;width:10%;height:9%"></div>
+          <div class="bottle" style="left:52%;top:42%;width:26%;height:38%;border-radius:20px"></div><div class="cap" style="left:59%;top:34%;width:12%;height:9%;border-radius:50%"></div></div></div>
+    </div></div>
+    <div><div class="label">Trang quản lý · Tủ đồ</div><div class="frame"><div class="app">
+      <div class="side"><div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div>
+        <div class="nav-item on"><b></b>Tủ đồ</div><div class="nav-item"><b></b>Lịch sale</div><div class="nav-item"><b></b>Cài đặt</div></div>
+      <div class="main"><div class="main-top"><h4>Tủ đồ</h4><button class="btn btn-primary" style="padding:10px 14px;font-size:13px">+ Thêm</button></div>
+        <div class="stats"><div class="stat hl"><small>Đang sale</small><strong>4</strong></div><div class="stat"><small>Đang theo dõi</small><strong>12</strong></div><div class="stat"><small>Tiết kiệm tháng này</small><strong>486k</strong></div></div>
+        <div class="chips"><span class="chip on">Tất cả</span><span class="chip">Đang dùng</span><span class="chip">Muốn mua</span></div>
+        <div class="cards"><div class="card"><div class="thumb"><span class="badge">−30%</span><div class="bottle"></div><div class="cap"></div></div><div class="card-b"><small>Bioderma</small><p>Nước tẩy trang Sensibio H2O</p><div class="price"><b>305.000 ₫</b><s>436.000 ₫</s></div></div></div>
+          <div class="card"><div class="thumb"><div class="bottle"></div><div class="cap"></div></div><div class="card-b"><small>Klairs</small><p>Serum Freshly Juiced Vitamin</p><div class="price"><b>331.000 ₫</b></div></div></div></div></div></div></div></div>
+    <div><div class="label">Đăng nhập · mobile</div><div class="phone">
+      <div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div><div class="sub">Tủ mỹ phẩm & săn sale cho người thương</div>
+      <h5>Đăng nhập</h5><div class="field"><label>Email</label><div></div></div><div class="field"><label>Mật khẩu</label><div></div></div>
+      <button class="btn btn-primary">Đăng nhập</button><div class="alt">Chưa có tài khoản? <a>Đăng ký</a></div></div></div>
+  </div>
+  <div class="why"><b>Hợp nếu:</b> muốn cảm giác cao cấp, khác hẳn app mua sắm thông thường, dịu mắt buổi tối. <b>Đánh đổi:</b> ảnh sản phẩm sáng sẽ nổi bật mạnh trên nền tối; cảnh 3D thuỷ tinh đẹp nhất ở hướng này.</div>
+</section>
+
+<!-- ============ B: NUDE ATELIER ============ -->
+<section class="dir" style="
+  --bg:#F5EFE8;--fg:#2A1F1A;--muted:#75655B;--line:#E5DACE;--line-strong:#CDBDAE;
+  --card:#FFFCF8;--side:#EFE7DD;--nav-on:#E4D6C7;
+  --accent:#8E3B4A;--on-accent:#FFF8F4;--accent-text:#8E3B4A;--accent-soft:#F1DCD9;
+  --display:'Fraunces',serif;--body:'Inter',sans-serif;
+  --hero-bg:radial-gradient(110% 90% at 65% 25%,#E9CFC4 0%,#EADDD0 50%,#F5EFE8 100%);
+  --glass:linear-gradient(160deg,rgba(255,255,255,.75),rgba(255,240,232,.35));--glass-line:rgba(142,59,74,.25);--cap:#2A1F1A;
+  --thumb:linear-gradient(160deg,#EFE3D6,#E6D5C5);--badge:#8E3B4A;--on-badge:#FFF8F4;--price:#2A1F1A;
+  --logo-a:#2A1F1A;--logo-b:#B8616F">
+  <div class="dir-head"><h2>B · Nude Atelier</h2><span>Sáng nhưng ấm, kiểu tạp chí làm đẹp — nền kem, chữ nâu espresso, điểm nhấn đỏ rượu hồng</span></div>
+  <div class="swatches">
+    <span class="sw"><i style="background:#F5EFE8"></i>Nền kem #F5EFE8</span><span class="sw"><i style="background:#FFFCF8"></i>Thẻ #FFFCF8</span>
+    <span class="sw"><i style="background:#8E3B4A"></i>Rosewood #8E3B4A</span><span class="sw"><i style="background:#D9B8A3"></i>Nude #D9B8A3</span>
+    <span class="sw"><i style="background:#2A1F1A"></i>Espresso #2A1F1A</span><span class="sw">Font: Fraunces + Inter</span>
+  </div>
+  <div class="grid">
+    <div><div class="label">Landing</div><div class="frame">
+      <div class="nav"><div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div>
+        <div class="nav-r"><button class="btn btn-link">Đăng nhập</button><button class="btn btn-primary">Bắt đầu miễn phí</button></div></div>
+      <div class="hero"><div><div class="eyebrow">Tủ mỹ phẩm & săn sale</div>
+        <h3>Mỗi món yêu thích, <em>đúng giá</em> đẹp nhất.</h3>
+        <p>Lưu lại mỹ phẩm người thương đang dùng, theo dõi giá Shopee & TikTok, nhận báo khi sale.</p>
+        <div class="ctas"><button class="btn btn-primary">Bắt đầu miễn phí</button><button class="btn btn-ghost">Xem cách hoạt động</button></div></div>
+        <div class="visual"><div class="bottle" style="left:22%;top:30%;width:22%;height:48%"></div><div class="cap" style="left:28%;top:22%;width:10%;height:9%"></div>
+          <div class="bottle" style="left:52%;top:42%;width:26%;height:38%;border-radius:20px"></div><div class="cap" style="left:59%;top:34%;width:12%;height:9%;border-radius:50%"></div></div></div>
+    </div></div>
+    <div><div class="label">Trang quản lý · Tủ đồ</div><div class="frame"><div class="app">
+      <div class="side"><div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div>
+        <div class="nav-item on"><b></b>Tủ đồ</div><div class="nav-item"><b></b>Lịch sale</div><div class="nav-item"><b></b>Cài đặt</div></div>
+      <div class="main"><div class="main-top"><h4>Tủ đồ</h4><button class="btn btn-primary" style="padding:10px 14px;font-size:13px">+ Thêm</button></div>
+        <div class="stats"><div class="stat hl"><small>Đang sale</small><strong>4</strong></div><div class="stat"><small>Đang theo dõi</small><strong>12</strong></div><div class="stat"><small>Tiết kiệm tháng này</small><strong>486k</strong></div></div>
+        <div class="chips"><span class="chip on">Tất cả</span><span class="chip">Đang dùng</span><span class="chip">Muốn mua</span></div>
+        <div class="cards"><div class="card"><div class="thumb"><span class="badge">−30%</span><div class="bottle"></div><div class="cap"></div></div><div class="card-b"><small>Bioderma</small><p>Nước tẩy trang Sensibio H2O</p><div class="price"><b>305.000 ₫</b><s>436.000 ₫</s></div></div></div>
+          <div class="card"><div class="thumb"><div class="bottle"></div><div class="cap"></div></div><div class="card-b"><small>Klairs</small><p>Serum Freshly Juiced Vitamin</p><div class="price"><b>331.000 ₫</b></div></div></div></div></div></div></div></div>
+    <div><div class="label">Đăng nhập · mobile</div><div class="phone">
+      <div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div><div class="sub">Tủ mỹ phẩm & săn sale cho người thương</div>
+      <h5>Đăng nhập</h5><div class="field"><label>Email</label><div></div></div><div class="field"><label>Mật khẩu</label><div></div></div>
+      <button class="btn btn-primary">Đăng nhập</button><div class="alt">Chưa có tài khoản? <a>Đăng ký</a></div></div></div>
+  </div>
+  <div class="why"><b>Hợp nếu:</b> muốn giữ nền sáng nhưng hết chói, nhìn "đắt" như Aesop/Glossier, dễ đọc ban ngày. <b>Đánh đổi:</b> ít "wow" hơn A; cần ảnh sản phẩm đẹp để không bị nhạt.</div>
+</section>
+
+<!-- ============ C: SAGE & BLUSH ============ -->
+<section class="dir" style="
+  --bg:#EDF0EA;--fg:#1D2A24;--muted:#5A6861;--line:#D9DFD5;--line-strong:#BCC6B8;
+  --card:#FAFBF8;--side:#E3E8DF;--nav-on:#D3DCCD;
+  --accent:#2F4A3E;--on-accent:#F4F7F2;--accent-text:#2F4A3E;--accent-soft:#F3D9D0;
+  --display:'DM Serif Display',serif;--body:'DM Sans',sans-serif;
+  --hero-bg:radial-gradient(110% 90% at 65% 25%,#F2D3C9 0%,#E3E9DE 55%,#EDF0EA 100%);
+  --glass:linear-gradient(160deg,rgba(255,255,255,.8),rgba(240,250,244,.35));--glass-line:rgba(47,74,62,.25);--cap:#2F4A3E;
+  --thumb:linear-gradient(160deg,#E2E8DD,#D8E0D3);--badge:#E59C8A;--on-badge:#2A140E;--price:#1D2A24;
+  --logo-a:#2F4A3E;--logo-b:#E59C8A">
+  <div class="dir-head"><h2>C · Sage &amp; Blush</h2><span>Thanh mát, "clean beauty" — xanh xô thơm đậm + hồng đào, nền xám xanh dịu</span></div>
+  <div class="swatches">
+    <span class="sw"><i style="background:#EDF0EA"></i>Nền #EDF0EA</span><span class="sw"><i style="background:#FAFBF8"></i>Thẻ #FAFBF8</span>
+    <span class="sw"><i style="background:#2F4A3E"></i>Sage đậm #2F4A3E</span><span class="sw"><i style="background:#E59C8A"></i>Blush #E59C8A</span>
+    <span class="sw"><i style="background:#1D2A24"></i>Chữ #1D2A24</span><span class="sw">Font: DM Serif Display + DM Sans</span>
+  </div>
+  <div class="grid">
+    <div><div class="label">Landing</div><div class="frame">
+      <div class="nav"><div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div>
+        <div class="nav-r"><button class="btn btn-link">Đăng nhập</button><button class="btn btn-primary">Bắt đầu miễn phí</button></div></div>
+      <div class="hero"><div><div class="eyebrow">Tủ mỹ phẩm & săn sale</div>
+        <h3>Mỗi món yêu thích, <em>đúng giá</em> đẹp nhất.</h3>
+        <p>Lưu lại mỹ phẩm người thương đang dùng, theo dõi giá Shopee & TikTok, nhận báo khi sale.</p>
+        <div class="ctas"><button class="btn btn-primary">Bắt đầu miễn phí</button><button class="btn btn-ghost">Xem cách hoạt động</button></div></div>
+        <div class="visual"><div class="bottle" style="left:22%;top:30%;width:22%;height:48%"></div><div class="cap" style="left:28%;top:22%;width:10%;height:9%"></div>
+          <div class="bottle" style="left:52%;top:42%;width:26%;height:38%;border-radius:20px"></div><div class="cap" style="left:59%;top:34%;width:12%;height:9%;border-radius:50%"></div></div></div>
+    </div></div>
+    <div><div class="label">Trang quản lý · Tủ đồ</div><div class="frame"><div class="app">
+      <div class="side"><div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div>
+        <div class="nav-item on"><b></b>Tủ đồ</div><div class="nav-item"><b></b>Lịch sale</div><div class="nav-item"><b></b>Cài đặt</div></div>
+      <div class="main"><div class="main-top"><h4>Tủ đồ</h4><button class="btn btn-primary" style="padding:10px 14px;font-size:13px">+ Thêm</button></div>
+        <div class="stats"><div class="stat hl"><small>Đang sale</small><strong>4</strong></div><div class="stat"><small>Đang theo dõi</small><strong>12</strong></div><div class="stat"><small>Tiết kiệm tháng này</small><strong>486k</strong></div></div>
+        <div class="chips"><span class="chip on">Tất cả</span><span class="chip">Đang dùng</span><span class="chip">Muốn mua</span></div>
+        <div class="cards"><div class="card"><div class="thumb"><span class="badge">−30%</span><div class="bottle"></div><div class="cap"></div></div><div class="card-b"><small>Bioderma</small><p>Nước tẩy trang Sensibio H2O</p><div class="price"><b>305.000 ₫</b><s>436.000 ₫</s></div></div></div>
+          <div class="card"><div class="thumb"><div class="bottle"></div><div class="cap"></div></div><div class="card-b"><small>Klairs</small><p>Serum Freshly Juiced Vitamin</p><div class="price"><b>331.000 ₫</b></div></div></div></div></div></div></div></div>
+    <div><div class="label">Đăng nhập · mobile</div><div class="phone">
+      <div class="logo"><svg><use href="#logo"/></svg>GlowShelf</div><div class="sub">Tủ mỹ phẩm & săn sale cho người thương</div>
+      <h5>Đăng nhập</h5><div class="field"><label>Email</label><div></div></div><div class="field"><label>Mật khẩu</label><div></div></div>
+      <button class="btn btn-primary">Đăng nhập</button><div class="alt">Chưa có tài khoản? <a>Đăng ký</a></div></div></div>
+  </div>
+  <div class="why"><b>Hợp nếu:</b> thích cảm giác tự nhiên, thư giãn, khác biệt với các app làm đẹp toàn màu hồng. <b>Đánh đổi:</b> ít "nữ tính" ngay từ cái nhìn đầu; hồng đào chỉ làm điểm nhấn.</div>
+</section>
+</body>
+</html>

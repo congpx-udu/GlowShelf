@@ -4,25 +4,34 @@
 /* Ánh xạ token -> utility Tailwind (bg-primary, text-foreground, p-md, shadow-md, ...). */
 @theme inline {
   --color-*: initial;
-  --color-primary: var(--color-primary);
-  --color-on-primary: var(--color-on-primary);
-  --color-primary-strong: var(--color-primary-strong);
-  --color-secondary: var(--color-secondary);
-  --color-on-secondary: var(--color-on-secondary);
-  --color-accent: var(--color-accent);
-  --color-on-accent: var(--color-on-accent);
   --color-background: var(--color-background);
-  --color-foreground: var(--color-foreground);
+  --color-surface-sunken: var(--color-surface-sunken);
   --color-card: var(--color-card);
-  --color-card-foreground: var(--color-card-foreground);
   --color-muted: var(--color-muted);
+  --color-foreground: var(--color-foreground);
+  --color-card-foreground: var(--color-card-foreground);
   --color-muted-foreground: var(--color-muted-foreground);
   --color-border: var(--color-border);
   --color-border-strong: var(--color-border-strong);
+  --color-input: var(--color-input);
+  --color-primary: var(--color-primary);
+  --color-on-primary: var(--color-on-primary);
+  --color-primary-strong: var(--color-primary-strong);
+  --color-primary-soft: var(--color-primary-soft);
+  --color-gold: var(--color-gold);
+  --color-on-gold: var(--color-on-gold);
   --color-destructive: var(--color-destructive);
-  --color-destructive-strong: var(--color-destructive-strong);
   --color-on-destructive: var(--color-on-destructive);
+  --color-destructive-strong: var(--color-destructive-strong);
+  --color-destructive-soft: var(--color-destructive-soft);
   --color-ring: var(--color-ring);
+  --color-glow: var(--color-glow);
+  --color-event-sale: var(--color-event-sale);
+  --color-event-payday: var(--color-event-payday);
+  --color-event-mega: var(--color-event-mega);
+  --color-event-tet: var(--color-event-tet);
+  --color-event-custom: var(--color-event-custom);
+  --color-event-expiry: var(--color-event-expiry);
 
   --font-heading: var(--font-heading);
   --font-sans: var(--font-body);
@@ -87,6 +96,7 @@
   --radius-md: var(--radius-md);
   --radius-lg: var(--radius-lg);
   --radius-xl: var(--radius-xl);
+  --radius-2xl: var(--radius-2xl);
   --radius-full: var(--radius-full);
 
   --shadow-sm: var(--shadow-sm);
@@ -97,6 +107,7 @@
 
 @layer base {
   html {
+    color-scheme: dark;
     background-color: var(--color-background);
   }
   body {
@@ -105,11 +116,30 @@
     color: var(--color-foreground);
     font-family: var(--font-body);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
   h1,
   h2,
   h3 {
     font-family: var(--font-heading);
+    font-weight: 600;
+    letter-spacing: 0.005em;
+  }
+  /* Cormorant mặc định dùng số kiểu cổ (oldstyle: "10" trông như "IO"): ép số thẳng hàng cho số liệu, ngày, giá. */
+  h1,
+  h2,
+  h3,
+  .font-heading {
+    font-variant-numeric: lining-nums;
+  }
+  ::selection {
+    background-color: var(--color-primary);
+    color: var(--color-on-primary);
+  }
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--color-muted-foreground);
+    opacity: 1;
   }
   button,
   a,
@@ -118,27 +148,50 @@
     cursor: pointer;
   }
   :focus-visible {
-    outline: 3px solid var(--color-ring);
-    outline-offset: 2px;
+    outline: 2px solid var(--color-ring);
+    outline-offset: 3px;
+  }
+  /* Ô nhập: viền >= 3:1 (--color-input), focus đổi viền sang hồng + vòng ring. */
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 2px solid var(--color-ring);
+    outline-offset: 1px;
+    border-color: var(--color-primary);
+  }
+  /* Icon lịch / đồng hồ của input date/time trên Chromium: đảo sang sáng cho nền tối. */
+  input[type='date']::-webkit-calendar-picker-indicator,
+  input[type='time']::-webkit-calendar-picker-indicator {
+    filter: invert(0.8);
+    cursor: pointer;
   }
 }
 
-/* Quầng sáng pastel sau hero: khớp gradient nền vẽ trong cảnh 3D (three/HeroScene.tsx) để chuyển fallback -> 3D liền mạch. */
 @layer components {
+  /* Quầng sáng mận sau hero: khớp gradient nền vẽ trong cảnh 3D (three/HeroScene.tsx) để chuyển fallback -> 3D liền mạch. */
   .hero-glow {
     background-color: var(--color-background);
-    background-image:
-      radial-gradient(58% 58% at 76% 66%, color-mix(in srgb, var(--color-accent) 30%, transparent), transparent),
-      radial-gradient(67% 67% at 31% 37%, color-mix(in srgb, var(--color-secondary) 85%, transparent), transparent);
+    background-image: radial-gradient(70% 62% at 62% 34%, var(--color-glow) 0%, var(--color-glow-mid) 55%, transparent 100%);
   }
   /* Mờ 4 cạnh khung hero (cả fallback lẫn canvas 3D) để quầng sáng hoà vào nền trang, không lộ mép hình vuông. */
   .edge-fade {
-    --edge-fade: linear-gradient(to right, transparent, black 7%, black 93%, transparent),
-      linear-gradient(to bottom, transparent, black 7%, black 93%, transparent);
+    --edge-fade: linear-gradient(to right, transparent, black 9%, black 91%, transparent),
+      linear-gradient(to bottom, transparent, black 9%, black 91%, transparent);
     mask-image: var(--edge-fade);
     mask-composite: intersect;
     -webkit-mask-image: var(--edge-fade);
     -webkit-mask-composite: source-in;
+  }
+  /* Nền khung ảnh sản phẩm (và ảnh thiếu): gradient mận như mockup. */
+  .thumb-bg {
+    background-image: linear-gradient(160deg, var(--color-thumb-from), var(--color-thumb-to));
+  }
+  /* Thanh cuộn ngang ẩn (hàng chip trên mobile) - vẫn cuộn được bằng chạm/bàn phím. */
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
   }
 }
 

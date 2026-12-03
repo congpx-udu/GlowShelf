@@ -1,10 +1,16 @@
-// Sinh icon PWA 192/512 (PNG) không cần thư viện ảnh: tự mã hoá PNG bằng zlib.
-// Thiết kế: nền hồng (#EC4899, màu primary) + chai/giọt sáng trắng ở giữa. Chạy: npm run gen:icons -w web
+// Sinh icon PWA / favicon (PNG) không cần thư viện ảnh: tự vẽ logo GlowShelf (Rose Noir) bằng hàm khoảng cách
+// và tự mã hoá PNG bằng zlib. Chạy: npm run gen:icons -w web
+//
+// Logo (cùng hình với web/src/components/Logo.tsx và web/public/favicon.svg, hệ toạ độ 40x40):
+//   gương vòm + chân đế (champagne #D4B483), chai nhỏ (hồng phấn #E3A8B5) + nắp champagne, lấp lánh hồng phấn.
+// Nền #16101A (--color-background) với quầng mận rất nhẹ ở giữa.
 import { deflateSync } from 'node:zlib';
 import { mkdirSync, writeFileSync } from 'node:fs';
 
-const BG = [0xec, 0x48, 0x99];
-const FG = [0xff, 0xf1, 0xf8];
+const BG = [0x16, 0x10, 0x1a];
+const GLOW = [0x2a, 0x1b, 0x2b];
+const GOLD = [0xd4, 0xb4, 0x83];
+const ROSE = [0xe3, 0xa8, 0xb5];
 
 function crc32(buf) {
   let c;
@@ -27,30 +33,75 @@ function chunk(type, data) {
   return Buffer.concat([len, td, crc]);
 }
 
-/** Hình giọt serum: tròn dưới + đỉnh nhọn, toạ độ chuẩn hoá 0..1. Có 2 lớp: nền rộng an toàn cho maskable. */
-function inDrop(x, y) {
-  const cx = 0.5;
-  const r = 0.2;
-  const cy = 0.58;
-  if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r) return true;
-  if (y >= 0.2 && y <= cy) {
-    const half = (r * (y - 0.2)) / (cy - 0.2);
-    return Math.abs(x - cx) <= half;
+// --- Hình học logo (toạ độ 40x40) ---
+const HALF_STROKE = 1.2;
+function distSeg(px, py, ax, ay, bx, by) {
+  const dx = bx - ax;
+  const dy = by - ay;
+  const t = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / (dx * dx + dy * dy)));
+  return Math.hypot(px - (ax + t * dx), py - (ay + t * dy));
+}
+function inArch(x, y) {
+  // M8 36 V17 a12 12 0 0 1 24 0 v19  +  chân đế (5,36)-(35,36)
+  let d = Math.min(distSeg(x, y, 8, 36, 8, 17), distSeg(x, y, 32, 17, 32, 36), distSeg(x, y, 5, 36, 35, 36));
+  if (y <= 17) d = Math.min(d, Math.abs(Math.hypot(x - 20, y - 17) - 12));
+  return d <= HALF_STROKE;
+}
+function inRoundRect(x, y, rx0, ry0, w, h, r) {
+  const cx = Math.max(rx0 + r, Math.min(x, rx0 + w - r));
+  const cy = Math.max(ry0 + r, Math.min(y, ry0 + h - r));
+  return Math.hypot(x - cx, y - cy) <= r;
+}
+const SPARKLE = [
+  [27, 9.5], [28, 12.1], [30.6, 13.1], [28, 14.1], [27, 16.7], [26, 14.1], [23.4, 13.1], [26, 12.1],
+];
+function inPolygon(x, y, pts) {
+  let inside = false;
+  for (let i = 0, j = pts.length - 1; i < pts.length; j = i++) {
+    const [xi, yi] = pts[i];
+    const [xj, yj] = pts[j];
+    if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) inside = !inside;
   }
-  return false;
+  return inside;
+}
+/** Màu lớp trên cùng tại (x, y) theo thứ tự vẽ của SVG, hoặc null nếu là nền. */
+function markColor(x, y) {
+  if (inPolygon(x, y, SPARKLE)) return ROSE;
+  if (inRoundRect(x, y, 18, 18.5, 4, 3.5, 1)) return GOLD;
+  if (inRoundRect(x, y, 16.5, 22, 7, 12, 2.2)) return ROSE;
+  if (inArch(x, y)) return GOLD;
+  return null;
 }
 
-function png(size) {
-  const raw = Buffer.alloc((size * 3 + 1) * size);
+// Khung bao của logo: x 3.8..36.2, y 3.8..37.2 -> tâm (20, 20.5), cao 33.4.
+const MARK_CX = 20;
+const MARK_CY = 20.5;
+const MARK_H = 33.4;
+
+/** PNG RGB vuông `size`, logo cao `fill` phần kích thước (maskable nhỏ hơn để nằm trong vùng an toàn 80%). */
+function png(size, fill) {
+  const scale = (fill * size) / MARK_H;
+  const SS = 4;
+  const row = size * 3 + 1;
+  const raw = Buffer.alloc(row * size);
   for (let j = 0; j < size; j++) {
-    raw[j * (size * 3 + 1)] = 0;
+    raw[j * row] = 0;
     for (let i = 0; i < size; i++) {
-      // 3x3 supersampling cho cạnh mượt.
-      let hit = 0;
-      for (let sy = 0; sy < 3; sy++) for (let sx = 0; sx < 3; sx++) hit += inDrop((i + (sx + 0.5) / 3) / size, (j + (sy + 0.5) / 3) / size) ? 1 : 0;
-      const a = hit / 9;
-      const o = j * (size * 3 + 1) + 1 + i * 3;
-      for (let k = 0; k < 3; k++) raw[o + k] = Math.round(BG[k] * (1 - a) + FG[k] * a);
+      // Nền: quầng mận rất nhẹ ở giữa.
+      const r = Math.hypot(i + 0.5 - size / 2, j + 0.5 - size * 0.46) / (size * 0.62);
+      const g = Math.max(0, 1 - r) ** 1.6;
+      const bg = BG.map((v, k) => v + (GLOW[k] - v) * g);
+      const acc = [0, 0, 0];
+      for (let sy = 0; sy < SS; sy++) {
+        for (let sx = 0; sx < SS; sx++) {
+          const x = (i + (sx + 0.5) / SS - size / 2) / scale + MARK_CX;
+          const y = (j + (sy + 0.5) / SS - size / 2) / scale + MARK_CY;
+          const c = markColor(x, y) ?? bg;
+          for (let k = 0; k < 3; k++) acc[k] += c[k];
+        }
+      }
+      const o = j * row + 1 + i * 3;
+      for (let k = 0; k < 3; k++) raw[o + k] = Math.round(acc[k] / (SS * SS));
     }
   }
   const ihdr = Buffer.alloc(13);
@@ -66,8 +117,15 @@ function png(size) {
   ]);
 }
 
-mkdirSync(new URL('../public/icons/', import.meta.url), { recursive: true });
-for (const size of [192, 512]) {
-  writeFileSync(new URL(`../public/icons/icon-${size}.png`, import.meta.url), png(size));
-}
-console.log('Đã tạo web/public/icons/icon-192.png và icon-512.png');
+const out = new URL('../public/icons/', import.meta.url);
+mkdirSync(out, { recursive: true });
+const files = [
+  ['icon-192.png', 192, 0.64],
+  ['icon-512.png', 512, 0.64],
+  ['icon-maskable-192.png', 192, 0.5],
+  ['icon-maskable-512.png', 512, 0.5],
+  ['apple-touch-icon.png', 180, 0.6],
+  ['favicon-32.png', 32, 0.84],
+];
+for (const [name, size, fill] of files) writeFileSync(new URL(name, out), png(size, fill));
+console.log(`Đã tạo ${files.map(([n]) => n).join(', ')} trong web/public/icons/`);
