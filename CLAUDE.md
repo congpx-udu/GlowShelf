@@ -85,3 +85,7 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - Env dùng: `MONGODB_URI` (`connectDb()` cache trên `globalThis`), `JWT_SECRET` (thiếu thì ném lỗi khi ký/xác minh). Cookie session `gs_session` do `server/src/auth/session.ts`; route cần đăng nhập dùng middleware `requireUser` (đặt `c.var.userId`).
 - Models ở `server/src/models/` (7 model; `SaleEvent` chỉ lưu sự kiện người dùng thêm). Test helper: `server/src/test/helpers.ts` (`startMemoryDb`, `registerAndLogin`).
 - Vercel: `api/[...route].ts` dùng `getRequestListener` của `@hono/node-server` (v2 không còn `@hono/node-server/vercel`).
+
+## Products & links API (Task 4)
+- `createApp({ fetchImpl? })` (một object deps duy nhất; Task 5 thêm `sendTelegram`). Routes: `server/src/routes/products.ts` (`/api/products`, `/api/products/:id/links`), `server/src/routes/links.ts` (`/api/links/:id`, `/history`).
+- Mọi truy vấn lọc theo `userId`; không thuộc user hoặc ObjectId sai → 404 `{error:'not-found'}`. Link rút gọn được `server/src/lib/resolveUrl.ts` (`resolveShortUrl`) theo redirect; id TikTok lưu ở `tiktokProductId`.
