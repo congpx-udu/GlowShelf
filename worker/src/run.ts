@@ -173,6 +173,31 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
   const isQuiet = (user: UserLean) =>
     inQuietHours(now, user.settings?.quietStart ?? '23:00', user.settings?.quietEnd ?? '07:00', TZ);
 
+  /**
+   * Giá thấp nhất 30 ngày qua làm mốc cho price-drop, tính TRƯỚC khi ghi snapshot mới.
+   * Bỏ qua chuỗi snapshot mới nhất có giá <= giá hiện tại mà chưa được báo (ghi sau lần báo gần nhất),
+   * ví dụ snapshot ghi trong giờ im lặng hoặc khi mọi kênh gửi lỗi; nếu không, mức giảm đó
+   * tự thành mốc và cảnh báo bị mất vĩnh viễn.
+   */
+  async function baselineMin30d(linkId: Types.ObjectId, price: number, lastAlertAt?: Date): Promise<number | undefined> {
+    const snaps = await PriceSnapshot.find(
+      { linkId, checkedAt: { $gte: new Date(now.getTime() - 30 * DAY_MS), $lte: now }, price: { $gt: 0 } },
+      { price: 1, checkedAt: 1 },
+    )
+      .sort({ checkedAt: -1 })
+      .lean();
+    let i = 0;
+    while (
+      i < snaps.length &&
+      snaps[i]!.price <= price &&
+      (!lastAlertAt || (snaps[i]!.checkedAt ?? now).getTime() > lastAlertAt.getTime())
+    ) {
+      i++;
+    }
+    const rest = snaps.slice(i);
+    return rest.length ? Math.min(...rest.map((s) => s.price)) : undefined;
+  }
+
   // ---------- Xử lý 1 link ----------
   async function handleLink(link: LinkLean, result: PriceResult): Promise<void> {
     const product = products.get(String(link.productId));
@@ -201,11 +226,15 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
     const price = result.price;
     entry.price = price;
     report.summary.ok++;
-    const [agg] = await PriceSnapshot.aggregate<{ min: number }>([
-      { $match: { linkId: link._id, checkedAt: { $gte: new Date(now.getTime() - 30 * DAY_MS) }, price: { $gt: 0 } } },
-      { $group: { _id: null, min: { $min: '$price' } } },
-    ]);
-    const min30d = agg?.min;
+    // Lần báo giá (target-hit/price-drop) gần nhất đã gửi được: dùng cho dedupe và mốc baseline.
+    const prev = await Notification.findOne({
+      userId: link.userId,
+      linkId: link._id,
+      type: { $in: ['target-hit', 'price-drop'] },
+    })
+      .sort({ sentAt: -1 })
+      .lean();
+    const min30d = await baselineMin30d(link._id, price, prev?.sentAt ?? undefined);
     if (min30d != null) entry.min30d = min30d;
 
     if (!dryRun) {
@@ -247,13 +276,6 @@ export async function runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial
       report.summary.quietSkipped++;
       return;
     }
-    const prev = await Notification.findOne({
-      userId: user._id,
-      linkId: link._id,
-      type: { $in: ['target-hit', 'price-drop'] },
-    })
-      .sort({ sentAt: -1 })
-      .lean();
     if (!shouldNotify(prev ? { sentAt: prev.sentAt, price: prev.price } : undefined, price, now)) {
       entry.deduped = true;
       return;

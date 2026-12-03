@@ -144,6 +144,45 @@ describe('runBot', () => {
     expect(msg.text).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
+  it('price-drop phát hiện trong giờ im lặng vẫn được gửi ở lượt sau, rồi không gửi lại', async () => {
+    const { link } = await seed({ targetPrice: undefined });
+    await PriceSnapshot.create({ linkId: link._id, price: 100000, checkedAt: new Date(NIGHT_VN.getTime() - 5 * 86400_000) });
+    const deps = fakeDeps({ ok: true, price: 85000 });
+
+    await runBot({ dryRun: false, now: NIGHT_VN, deps }); // 00:30 VN, đợt sale bắt đầu
+    expect(deps.sendTelegram).not.toHaveBeenCalled();
+    expect(await PriceSnapshot.countDocuments({ linkId: link._id })).toBe(2);
+
+    const morning = new Date('2026-12-04T02:00:00Z'); // 09:00 VN
+    const report = await runBot({ dryRun: false, now: morning, deps });
+    expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
+    expect(deps.sendTelegram.mock.calls[0]![1].text).toMatch(/^Giảm giá: .*thấp hơn 15% so với 30 ngày qua$/);
+    expect(report.links[0]).toMatchObject({ alerts: ['price-drop'], notified: true, min30d: 100000 });
+
+    // Đã báo: chạy lại ngay và sau 25h cùng giá không báo lại.
+    await runBot({ dryRun: false, now: new Date(morning.getTime() + 60_000), deps });
+    await runBot({ dryRun: false, now: new Date(morning.getTime() + 25 * 3600_000), deps });
+    expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
+  });
+
+  it('price-drop khi mọi kênh gửi lỗi: không ghi Notification, lượt sau vẫn gửi', async () => {
+    const { link } = await seed({ targetPrice: undefined });
+    await PriceSnapshot.create({ linkId: link._id, price: 100000, checkedAt: new Date(NOON_VN.getTime() - 5 * 86400_000) });
+    const failing = fakeDeps({ ok: true, price: 85000 });
+    failing.sendTelegram.mockRejectedValue(new Error('telegram down'));
+    failing.sendPush.mockResolvedValue({ sent: 0, removed: 0 });
+
+    const r1 = await runBot({ dryRun: false, now: NOON_VN, deps: failing });
+    expect(r1.links[0]).toMatchObject({ alerts: ['price-drop'], notified: false });
+    expect(await Notification.countDocuments({})).toBe(0);
+
+    const deps = fakeDeps({ ok: true, price: 85000 });
+    await runBot({ dryRun: false, now: new Date(NOON_VN.getTime() + 3 * 3600_000), deps });
+    expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
+    expect(deps.sendTelegram.mock.calls[0]![1].text).toContain('Giảm giá');
+    expect(await Notification.countDocuments({ type: 'price-drop' })).toBe(1);
+  });
+
   it('dryRun: không ghi DB, không gửi', async () => {
     const { link } = await seed();
     const before = await ProductLink.findById(link._id).lean();
