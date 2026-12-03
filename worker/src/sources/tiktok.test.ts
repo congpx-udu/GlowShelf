@@ -42,4 +42,27 @@ describe('extractTiktokPrice', () => {
   it('trang không có giá -> không ok', () => {
     expect(extractTiktokPrice('<html><body></body></html>').ok).toBe(false);
   });
+
+  it('B2: bỏ qua giá của sản phẩm gợi ý rẻ hơn, chỉ lấy giá của đúng tiktokProductId', () => {
+    expect(extractTiktokPrice(fixture('tiktok-recommended.html'), '1729500000000000001')).toEqual({
+      ok: true,
+      price: 289000,
+      originalPrice: 350000,
+      discountPct: 17,
+    });
+  });
+
+  it('B2: JSON nhúng không có object nào mang đúng product id -> not-found', () => {
+    expect(extractTiktokPrice(fixture('tiktok-recommended.html'), '123')).toEqual({ ok: false, reason: 'not-found' });
+  });
+
+  it('B2: nhiều Product trong JSON-LD -> chỉ lấy offers của sản phẩm khớp id', () => {
+    const html = `<script type="application/ld+json">[
+      {"@type":"Product","sku":"555","offers":{"@type":"Offer","price":"15000"}},
+      {"@type":"Product","productID":"999","url":"https://www.tiktok.com/view/product/999","offers":{"@type":"Offer","price":"189000"}}
+    ]</script>`;
+    expect(extractTiktokPrice(html, '999')).toEqual({ ok: true, price: 189000 });
+    // Nhiều Product mà không cái nào khớp id -> không dùng JSON-LD.
+    expect(extractTiktokPrice(html, '42')).toEqual({ ok: false, reason: 'not-found' });
+  });
 });

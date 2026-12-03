@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Notification, PriceSnapshot, Product, ProductLink, User } from '@glowshelf/server/models';
 import { startMemoryDb } from './test/memoryDb';
-import { runBot, type BotDeps } from './run';
+import { formatRunOutput, runBot, type BotDeps } from './run';
 import type { TelegramMessage } from '@glowshelf/server/telegram';
 import type { PriceResult } from './sources/shopeeAffiliate';
 import type { PushPayload } from './notify/webpush';
@@ -113,7 +113,7 @@ describe('runBot', () => {
     const { link } = await seed({ platform: 'tiktok' });
     const deps = fakeDeps({ ok: false, reason: 'blocked' });
     await runBot({ dryRun: false, now: NOON_VN, deps });
-    expect(deps.fetchTiktok).toHaveBeenCalledWith('https://www.tiktok.com/view/product/999');
+    expect(deps.fetchTiktok).toHaveBeenCalledWith('https://www.tiktok.com/view/product/999', '999');
     expect(await PriceSnapshot.countDocuments({})).toBe(0);
     expect((await ProductLink.findById(link._id).lean())!.trackStatus).toBe('blocked');
   });
@@ -239,5 +239,118 @@ describe('runBot', () => {
 
     await runBot({ dryRun: false, now: new Date(eve.getTime() + 3 * 3600_000), deps });
     expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
+  });
+
+  it('B1: giá giảm dần trong giờ im lặng vẫn báo "Giảm giá" ở lượt đầu ngoài giờ im lặng, rồi không gửi lại', async () => {
+    const { link } = await seed({ targetPrice: undefined });
+    const t0 = new Date('2026-12-03T18:00:00Z'); // 01:00 VN 04/12
+    await PriceSnapshot.create({ linkId: link._id, price: 100000, checkedAt: new Date(t0.getTime() - 5 * 86400_000) });
+    let price = 90000;
+    const deps = fakeDeps(() => ({ ok: true, price }));
+
+    await runBot({ dryRun: false, now: t0, deps }); // 01:00 VN: 90k, im lặng -> giữ
+    price = 85000;
+    await runBot({ dryRun: false, now: new Date('2026-12-03T21:00:00Z'), deps }); // 04:00 VN: 85k, im lặng
+    expect(deps.sendTelegram).not.toHaveBeenCalled();
+
+    const morning = new Date('2026-12-04T03:00:00Z'); // 10:00 VN
+    const report = await runBot({ dryRun: false, now: morning, deps });
+    expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
+    expect(deps.sendTelegram.mock.calls[0]![1].text).toMatch(/^Giảm giá: .*85\.000.*thấp hơn 15% so với 30 ngày qua$/);
+    expect(report.links[0]).toMatchObject({ alerts: ['price-drop'], notified: true, min30d: 100000 });
+    expect((await ProductLink.findById(link._id).lean())!.pendingDropBaseline ?? undefined).toBeUndefined();
+
+    await runBot({ dryRun: false, now: new Date(morning.getTime() + 60_000), deps });
+    await runBot({ dryRun: false, now: new Date(morning.getTime() + 25 * 3600_000), deps });
+    expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
+  });
+
+  it('B1: giá quay lại >= mốc đang giữ thì bỏ mốc', async () => {
+    const { link } = await seed({ targetPrice: undefined });
+    await PriceSnapshot.create({ linkId: link._id, price: 100000, checkedAt: new Date(NIGHT_VN.getTime() - 5 * 86400_000) });
+    let price = 85000;
+    const deps = fakeDeps(() => ({ ok: true, price }));
+    await runBot({ dryRun: false, now: NIGHT_VN, deps });
+    expect((await ProductLink.findById(link._id).lean())!.pendingDropBaseline).toBe(100000);
+    price = 100000;
+    await runBot({ dryRun: false, now: new Date('2026-12-04T02:00:00Z'), deps });
+    expect((await ProductLink.findById(link._id).lean())!.pendingDropBaseline ?? undefined).toBeUndefined();
+    expect(deps.sendTelegram).not.toHaveBeenCalled();
+  });
+
+  it('B2: giá mới < 40% giá cũ bị nghi ngờ: lượt đầu bỏ qua, lượt sau cùng giá (±2%) thì nhận', async () => {
+    const { link } = await seed(); // lastPrice 120000, mục tiêu 100000
+    let price = 40000;
+    const deps = fakeDeps(() => ({ ok: true, price }));
+
+    const r1 = await runBot({ dryRun: false, now: NOON_VN, deps });
+    expect(await PriceSnapshot.countDocuments({ linkId: link._id })).toBe(0);
+    expect(deps.sendTelegram).not.toHaveBeenCalled();
+    let doc = (await ProductLink.findById(link._id).lean())!;
+    expect(doc).toMatchObject({ lastPrice: 120000, trackStatus: 'pending', suspectPrice: 40000 });
+    expect(doc.suspectAt).toEqual(NOON_VN);
+    expect(r1.links[0]).toMatchObject({ suspect: true, alerts: [], notified: false });
+    expect(r1.summary.suspect).toBe(1);
+
+    price = 40500;
+    await runBot({ dryRun: false, now: new Date(NOON_VN.getTime() + 3 * 3600_000), deps });
+    expect(await PriceSnapshot.countDocuments({ linkId: link._id })).toBe(1);
+    doc = (await ProductLink.findById(link._id).lean())!;
+    expect(doc).toMatchObject({ lastPrice: 40500, trackStatus: 'ok' });
+    expect(doc.suspectPrice ?? undefined).toBeUndefined();
+    expect(deps.sendTelegram).toHaveBeenCalledTimes(1);
+  });
+
+  it('B2: giá nghi ngờ rồi lượt sau giá khác hẳn -> vẫn nghi ngờ, ghi giá nghi ngờ mới', async () => {
+    const { link } = await seed();
+    let price = 30000;
+    const deps = fakeDeps(() => ({ ok: true, price }));
+    await runBot({ dryRun: false, now: NOON_VN, deps });
+    price = 45000;
+    await runBot({ dryRun: false, now: new Date(NOON_VN.getTime() + 3 * 3600_000), deps });
+    expect(await PriceSnapshot.countDocuments({ linkId: link._id })).toBe(0);
+    expect((await ProductLink.findById(link._id).lean())!.suspectPrice).toBe(45000);
+    expect(deps.sendTelegram).not.toHaveBeenCalled();
+  });
+
+  it('B7: lỗi khi xử lý sự kiện sale của 1 user không chặn user khác', async () => {
+    const a = await seed({ status: 'muon-mua', targetPrice: undefined });
+    const b = await seed({ status: 'muon-mua', targetPrice: undefined });
+    const spy = vi.spyOn(Notification, 'exists').mockRejectedValueOnce(new Error('db down'));
+    try {
+      const deps = fakeDeps({ ok: true, price: 120000 });
+      const eve = new Date('2026-12-11T05:00:00Z');
+      await runBot({ dryRun: false, now: eve, deps });
+      const notified = await Notification.find({ type: 'sale-event' }).lean();
+      expect(notified).toHaveLength(1);
+      expect([String(a.user._id), String(b.user._id)]).toContain(String(notified[0]!.userId));
+      expect(deps.log.mock.calls.some((c) => String(c[0]).includes('db down'))).toBe(true);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('formatRunOutput (B3)', () => {
+  it('lượt thường chỉ in 1 dòng tóm tắt, không có tên sản phẩm hay userId', async () => {
+    const { user } = await seed();
+    const deps = fakeDeps({ ok: true, price: 90000 });
+    const report = await runBot({ dryRun: false, now: NOON_VN, deps });
+    const out = formatRunOutput(report, { verbose: false });
+    expect(out).toHaveLength(1);
+    expect(out[0]).toMatch(/^\[bot\] links=1 ok=1 blocked=0 unsupported=0 suspect=0 notified=1 quietSkipped=0 alerts=target-hit:1 saleEvents=0$/);
+    const all = out.join('\n');
+    expect(all).not.toContain('Kem chống nắng');
+    expect(all).not.toContain(String(user._id));
+  });
+
+  it('--verbose / --dry-run in thêm chi tiết từng link', async () => {
+    await seed();
+    const deps = fakeDeps({ ok: true, price: 90000 });
+    const report = await runBot({ dryRun: true, now: NOON_VN, deps });
+    const out = formatRunOutput(report, { verbose: true });
+    expect(out.length).toBeGreaterThan(1);
+    expect(out.join('\n')).toContain('Kem chống nắng');
+    expect(out[out.length - 1]).toMatch(/^\[bot\] \(dry-run\) links=1/);
   });
 });
