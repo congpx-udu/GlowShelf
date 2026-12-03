@@ -109,6 +109,15 @@ export function useLinkHistory(linkId: string | undefined, days = 90) {
   });
 }
 
+/** Sự kiện trong khoảng [from, to] (YYYY-MM-DD, tối đa 62 ngày): sale có sẵn, sự kiện riêng, ngày hết hạn sản phẩm. */
+export function useCalendarRange(from: string, to: string) {
+  return useQuery({
+    queryKey: ['calendar', 'range', from, to],
+    placeholderData: keepPreviousData,
+    queryFn: async () => (await api<{ events: CalendarEventDTO[] }>(`/api/calendar?from=${from}&to=${to}`)).events,
+  });
+}
+
 export function useCalendar(days = 60) {
   return useQuery({
     queryKey: ['calendar', days],
@@ -129,7 +138,11 @@ export function useCreateProduct() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (input: ProductInput) => api<{ product: ProductDTO }>('/api/products', { method: 'POST', json: input }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['products'] });
+      // Ngày hết hạn hiện trên lịch sale.
+      void qc.invalidateQueries({ queryKey: ['calendar'] });
+    },
   });
 }
 
@@ -138,7 +151,10 @@ export function useUpdateProduct(id: string) {
   return useMutation({
     mutationFn: (input: ProductPatch) =>
       api<{ product: ProductDTO }>(`/api/products/${id}`, { method: 'PATCH', json: input }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['products'] });
+      void qc.invalidateQueries({ queryKey: ['calendar'] });
+    },
   });
 }
 
@@ -146,7 +162,10 @@ export function useDeleteProduct() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => api<void>(`/api/products/${id}`, { method: 'DELETE' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['products'] }),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ['products'] });
+      void qc.invalidateQueries({ queryKey: ['calendar'] });
+    },
   });
 }
 

@@ -1,9 +1,11 @@
 import { useMemo, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion, type Variants } from 'motion/react';
-import { ArrowRight, BellRing, CalendarHeart, Gem, Sparkles, TrendingDown } from 'lucide-react';
+import { ArrowRight, BellRing, CalendarHeart, Check, Gem, TrendingDown } from 'lucide-react';
 import { upcomingSaleEvents } from '@glowshelf/shared';
+import { buttonClass } from '../components/Button';
 import { HeroVisual } from '../components/HeroVisual';
+import { Logo, LogoMark } from '../components/Logo';
 import { SALE_KIND_LABELS } from '../lib/labels';
 import { useMe } from '../lib/queries';
 import { countdown, daysUntil, formatDateVi, todayVn } from '../lib/sale';
@@ -32,28 +34,36 @@ function useReveal() {
   }, [reduce]);
 }
 
-const primaryCta =
-  'inline-flex min-h-touch items-center justify-center gap-sm rounded-md bg-primary px-lg py-sm font-semibold text-on-primary shadow-md transition-[opacity,transform,box-shadow] duration-200 hover:-translate-y-px hover:opacity-90 hover:shadow-lg';
-const secondaryCta =
-  'inline-flex min-h-touch items-center justify-center gap-sm rounded-md border-2 border-primary bg-card/60 px-lg py-sm font-semibold text-foreground transition-colors duration-200 hover:bg-card';
-
 function SiteHeader({ signedIn }: { signedIn: boolean }) {
   return (
     <header className="sticky top-0 z-10 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-md px-md py-sm md:px-xl">
-        <Link to="/" className="flex min-h-touch items-center gap-sm font-heading text-xl font-semibold text-foreground">
-          <Sparkles aria-hidden="true" className="size-5 text-primary-strong" />
-          GlowShelf
+        <Link to="/" className="flex min-h-touch items-center" aria-label="GlowShelf - trang chủ">
+          <Logo size="md" />
         </Link>
-        {signedIn ? (
-          <Link to="/tu-do" className="inline-flex min-h-touch items-center rounded-md px-md font-semibold text-primary-strong hover:bg-muted">
-            Vào tủ đồ
-          </Link>
-        ) : (
-          <Link to="/login" className="inline-flex min-h-touch items-center rounded-md px-md font-semibold text-primary-strong hover:bg-muted">
-            Đăng nhập
-          </Link>
-        )}
+        {/* Header: link chữ yên tĩnh + nút viền nhỏ. Nút đặc (primary) duy nhất của màn hình nằm ở hero. */}
+        <nav aria-label="Tài khoản" className="flex items-center gap-xs">
+          {signedIn ? (
+            <Link to="/tu-do" className={buttonClass('secondary', 'sm')}>
+              Vào tủ đồ
+              <ArrowRight aria-hidden="true" className="size-4" />
+            </Link>
+          ) : (
+            <>
+              <Link
+                to="/login"
+                className="inline-flex min-h-touch items-center rounded-full px-md text-sm font-semibold text-foreground transition-colors duration-200 hover:text-primary-strong"
+              >
+                Đăng nhập
+              </Link>
+              <span className="hidden sm:contents">
+                <Link to="/register" className={buttonClass('secondary', 'sm')}>
+                  Đăng ký
+                </Link>
+              </span>
+            </>
+          )}
+        </nav>
       </div>
     </header>
   );
@@ -62,21 +72,26 @@ function SiteHeader({ signedIn }: { signedIn: boolean }) {
 function HeroCtas({ signedIn }: { signedIn: boolean }) {
   if (signedIn) {
     return (
-      <Link to="/tu-do" className={primaryCta}>
-        Vào tủ đồ
-        <ArrowRight aria-hidden="true" className="size-5" />
-      </Link>
+      <>
+        <Link to="/tu-do" className={buttonClass('primary')}>
+          Mở tủ đồ của bạn
+          <ArrowRight aria-hidden="true" className="size-5" />
+        </Link>
+        <Link to="/lich-sale" className={buttonClass('secondary')}>
+          Xem lịch sale
+        </Link>
+      </>
     );
   }
   return (
     <>
-      <Link to="/register" className={primaryCta}>
+      <Link to="/register" className={buttonClass('primary')}>
         Bắt đầu miễn phí
         <ArrowRight aria-hidden="true" className="size-5" />
       </Link>
-      <Link to="/login" className={secondaryCta}>
-        Đăng nhập
-      </Link>
+      <a href="#features-title" className={buttonClass('secondary')}>
+        Xem cách hoạt động
+      </a>
     </>
   );
 }
@@ -84,29 +99,35 @@ function HeroCtas({ signedIn }: { signedIn: boolean }) {
 function Hero({ signedIn }: { signedIn: boolean }) {
   const { container, item, reduce } = useReveal();
   return (
-    <section className="mx-auto grid max-w-6xl items-center gap-xl px-md pb-2xl pt-xl md:grid-cols-2 md:px-xl md:pb-3xl md:pt-3xl">
+    <section className="mx-auto grid max-w-6xl items-center gap-md px-md pb-sm pt-xl md:grid-cols-[1.1fr_0.9fr] md:gap-xl md:px-xl md:pb-3xl md:pt-3xl">
       <motion.div variants={container} initial={reduce ? false : 'hidden'} animate="show" className="flex flex-col items-start gap-lg">
-        <motion.p
-          variants={item}
-          className="m-0 inline-flex items-center gap-sm rounded-full border border-border bg-card px-md py-xs text-sm font-medium text-primary-strong"
-        >
-          <TrendingDown aria-hidden="true" className="size-4" />
-          Theo dõi giá Shopee &amp; TikTok
+        <motion.p variants={item} className="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-primary-strong">
+          Tủ mỹ phẩm &amp; săn sale
         </motion.p>
         {/* Tiêu đề không animate opacity: là phần tử LCP, phải hiện ngay ở first paint. */}
-        <h1 className="m-0 font-heading text-5xl font-semibold leading-tight text-foreground md:text-6xl">GlowShelf</h1>
-        <motion.p variants={item} className="m-0 font-heading text-2xl text-foreground md:text-3xl">
-          Tủ mỹ phẩm &amp; săn sale cho người thương
-        </motion.p>
-        <motion.p variants={item} className="m-0 max-w-prose text-lg text-muted-foreground">
-          Lưu mọi món trong tủ đồ, dán link để GlowShelf canh giá giúp bạn, và nhận báo ngay khi chạm giá mong muốn
-          hay vào mùa sale.
+        <h1 className="m-0 font-heading text-5xl font-medium leading-[1.04] text-foreground sm:text-6xl lg:text-7xl">
+          Mỗi món yêu thích, <em className="font-medium text-primary-strong">đúng giá</em> đẹp nhất.
+        </h1>
+        <motion.p variants={item} className="m-0 max-w-[40ch] text-base leading-relaxed text-muted-foreground md:text-lg">
+          Lưu lại mỹ phẩm người thương đang dùng, dán link Shopee &amp; TikTok để GlowShelf canh giá, và nhận báo ngay khi chạm giá
+          mong muốn hay vào mùa sale.
         </motion.p>
         <motion.div variants={item} className="flex flex-wrap gap-sm">
           <HeroCtas signedIn={signedIn} />
         </motion.div>
+        <motion.ul variants={item} className="m-0 flex list-none flex-wrap gap-x-lg gap-y-xs p-0 text-sm text-muted-foreground">
+          <li className="inline-flex items-center gap-xs">
+            <Check aria-hidden="true" className="size-4 text-gold" />
+            Miễn phí
+          </li>
+          <li className="inline-flex items-center gap-xs">
+            <Check aria-hidden="true" className="size-4 text-gold" />
+            Báo qua Telegram &amp; thông báo đẩy
+          </li>
+        </motion.ul>
       </motion.div>
-      <HeroVisual />
+      {/* Mobile: cảnh 3D để trống ~15% trên/dưới khung vuông -> kéo sát chữ và section sau (bỏ dải trống). */}
+      <HeroVisual className="-my-lg max-w-[24rem] md:my-0 md:max-w-[32rem]" />
     </section>
   );
 }
@@ -132,8 +153,8 @@ const FEATURES: { icon: typeof Gem; title: string; body: string }[] = [
 function SectionHeading({ id, eyebrow, title }: { id: string; eyebrow: string; title: string }) {
   return (
     <div className="flex flex-col gap-xs">
-      <p className="m-0 text-sm font-semibold uppercase tracking-wide text-primary-strong">{eyebrow}</p>
-      <h2 id={id} className="m-0 font-heading text-3xl font-semibold text-foreground md:text-4xl">
+      <p className="m-0 text-xs font-semibold uppercase tracking-[0.18em] text-primary-strong">{eyebrow}</p>
+      <h2 id={id} className="m-0 scroll-mt-24 font-heading text-4xl font-semibold text-foreground md:text-5xl">
         {title}
       </h2>
     </div>
@@ -158,23 +179,26 @@ function Reveal({ children, className }: { children: ReactNode; className?: stri
 function Features() {
   const { item, card } = useReveal();
   return (
-    <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-md py-2xl md:px-xl md:py-3xl">
+    <section aria-labelledby="features-title" className="mx-auto max-w-6xl px-md pb-2xl pt-lg md:px-xl md:py-3xl">
       <Reveal className="flex flex-col gap-xl">
         <motion.div variants={item}>
           <SectionHeading id="features-title" eyebrow="Tính năng" title="Mọi thứ cho tủ đồ xinh của bạn" />
         </motion.div>
         <ul className="m-0 grid list-none gap-md p-0 md:grid-cols-3">
-          {FEATURES.map(({ icon: Icon, title, body }) => (
+          {FEATURES.map(({ icon: Icon, title, body }, i) => (
             <motion.li
               key={title}
               variants={card}
-              className="flex flex-col gap-sm rounded-lg border border-border bg-card p-lg shadow-sm transition-shadow duration-200 hover:shadow-md"
+              className="relative flex flex-col gap-sm rounded-2xl border border-border bg-card p-lg transition-colors duration-200 hover:border-border-strong"
             >
-              <span className="grid size-12 place-items-center rounded-full bg-muted text-primary-strong">
+              <span aria-hidden="true" className="absolute right-lg top-md font-heading text-3xl italic text-gold">
+                0{i + 1}
+              </span>
+              <span className="grid size-12 place-items-center rounded-full bg-primary-soft text-primary-strong">
                 <Icon aria-hidden="true" className="size-6" />
               </span>
-              <h3 className="m-0 font-heading text-xl font-semibold text-card-foreground">{title}</h3>
-              <p className="m-0 text-muted-foreground">{body}</p>
+              <h3 className="m-0 mt-sm font-heading text-2xl font-semibold text-card-foreground">{title}</h3>
+              <p className="m-0 leading-relaxed text-muted-foreground">{body}</p>
             </motion.li>
           ))}
         </ul>
@@ -190,7 +214,7 @@ function UpcomingSales({ signedIn }: { signedIn: boolean }) {
   const events = useMemo(() => upcomingSaleEvents(today, 60).slice(0, 4), [today]);
 
   return (
-    <section aria-labelledby="sales-title" className="bg-card/60">
+    <section aria-labelledby="sales-title" className="border-y border-border bg-surface-sunken">
       <Reveal className="mx-auto flex max-w-6xl flex-col gap-xl px-md py-2xl md:px-xl md:py-3xl">
         <motion.div variants={item}>
           <SectionHeading id="sales-title" eyebrow="Lịch sale" title="Sắp tới trong 60 ngày" />
@@ -202,16 +226,12 @@ function UpcomingSales({ signedIn }: { signedIn: boolean }) {
         ) : (
           <ol className="m-0 grid list-none gap-md p-0 sm:grid-cols-2 lg:grid-cols-4">
             {events.map((e) => (
-              <motion.li
-                key={`${e.date}-${e.name}`}
-                variants={card}
-                className="flex flex-col gap-xs rounded-lg border border-border bg-card p-lg shadow-sm"
-              >
-                <span className="flex items-center gap-sm text-sm font-semibold text-primary-strong">
+              <motion.li key={`${e.date}-${e.name}`} variants={card} className="flex flex-col gap-xs rounded-2xl border border-border bg-card p-lg">
+                <span className="flex items-center gap-sm text-sm font-semibold text-gold">
                   <CalendarHeart aria-hidden="true" className="size-4" />
                   {countdown(daysUntil(e.date, today))}
                 </span>
-                <span className="font-heading text-xl font-semibold text-card-foreground">{e.name}</span>
+                <span className="font-heading text-2xl font-semibold text-card-foreground">{e.name}</span>
                 <span className="text-sm text-muted-foreground">
                   {formatDateVi(e.date)} · {SALE_KIND_LABELS[e.kind] ?? 'Sự kiện'}
                 </span>
@@ -220,7 +240,7 @@ function UpcomingSales({ signedIn }: { signedIn: boolean }) {
           </ol>
         )}
         <motion.div variants={item}>
-          <Link to={signedIn ? '/lich-sale' : '/register'} className={secondaryCta}>
+          <Link to={signedIn ? '/lich-sale' : '/register'} className={buttonClass('secondary')}>
             {signedIn ? 'Xem lịch sale của bạn' : 'Nhận nhắc lịch sale'}
             <ArrowRight aria-hidden="true" className="size-5" />
           </Link>
@@ -234,12 +254,18 @@ function ClosingCta({ signedIn }: { signedIn: boolean }) {
   const { item } = useReveal();
   return (
     <section aria-labelledby="cta-title" className="mx-auto max-w-6xl px-md py-2xl md:px-xl md:py-3xl">
-      <Reveal className="flex flex-col items-center gap-lg rounded-xl bg-secondary px-lg py-2xl text-center shadow-md">
-        <motion.h2 variants={item} id="cta-title" className="m-0 font-heading text-3xl font-semibold text-foreground">
-          Săn sale thông minh, không bỏ lỡ món yêu thích
+      <Reveal className="hero-glow flex flex-col items-center gap-lg rounded-2xl border border-border px-lg py-2xl text-center md:py-3xl">
+        <motion.span variants={item}>
+          <LogoMark className="size-12" />
+        </motion.span>
+        <motion.h2 variants={item} id="cta-title" className="m-0 max-w-[22ch] font-heading text-4xl font-semibold text-foreground md:text-5xl">
+          Săn sale thông minh, <em className="font-medium text-primary-strong">không bỏ lỡ</em> món yêu thích
         </motion.h2>
-        <motion.div variants={item} className="flex flex-wrap justify-center gap-sm">
-          <HeroCtas signedIn={signedIn} />
+        <motion.div variants={item}>
+          <Link to={signedIn ? '/tu-do' : '/register'} className={buttonClass('primary')}>
+            {signedIn ? 'Mở tủ đồ của bạn' : 'Tạo tủ đồ miễn phí'}
+            <ArrowRight aria-hidden="true" className="size-5" />
+          </Link>
         </motion.div>
       </Reveal>
     </section>
@@ -249,8 +275,8 @@ function ClosingCta({ signedIn }: { signedIn: boolean }) {
 function SiteFooter() {
   return (
     <footer className="border-t border-border">
-      <div className="mx-auto flex max-w-6xl flex-col gap-xs px-md py-xl text-sm text-muted-foreground md:flex-row md:items-center md:justify-between md:px-xl">
-        <p className="m-0 font-heading text-base font-semibold text-foreground">GlowShelf</p>
+      <div className="mx-auto flex max-w-6xl flex-col gap-sm px-md py-xl text-sm text-muted-foreground md:flex-row md:items-center md:justify-between md:px-xl">
+        <Logo size="sm" />
         <p className="m-0">Tủ mỹ phẩm &amp; săn sale cho người thương · © {new Date().getFullYear()}</p>
       </div>
     </footer>

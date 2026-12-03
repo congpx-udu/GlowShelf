@@ -60,7 +60,12 @@ function useTiltTarget(enabled: boolean) {
   return target;
 }
 
-/** Nền gradient mềm vẽ bằng Canvas 2D từ token (nằm TRONG cảnh để thuỷ tinh khúc xạ được màu nền). */
+/**
+ * Quầng mận vẽ bằng Canvas 2D từ token, dán lên một ĐĨA tròn đục phía sau sản phẩm.
+ * - Đục (không trong suốt) để thuỷ tinh (transmission) khúc xạ được màu mận, không bị "bạc" như khi nhìn xuyên ra nền trong suốt.
+ * - Tròn và tắt dần đúng về --color-background ở mép đĩa; phần còn lại của canvas trong suốt (SceneCanvas transparent)
+ *   -> nền trang hiện xuyên qua, không có khung chữ nhật nào (lỗi "hộp mờ" sau hero trước đây).
+ */
 function useGlowTexture(palette: ScenePalette) {
   const texture = useMemo(() => {
     const size = 256;
@@ -70,9 +75,10 @@ function useGlowTexture(palette: ScenePalette) {
     if (ctx) {
       ctx.fillStyle = palette.background;
       ctx.fillRect(0, 0, size, size);
+      // Texture phủ đúng hình vuông bao đĩa: bán kính 0.5 = mép đĩa. Quầng tắt hẳn trước 0.48.
       const blobs: [number, number, number, string][] = [
-        [0.38, 0.42, 0.42, withAlpha(palette.secondary, 0.85)],
-        [0.66, 0.6, 0.36, withAlpha(palette.accent, 0.3)],
+        [0.5, 0.49, 0.47, withAlpha(palette.glow, 0.95)],
+        [0.5, 0.53, 0.3, withAlpha(palette.rose, 0.12)],
       ];
       for (const [cx, cy, r, color] of blobs) {
         const g = ctx.createRadialGradient(cx * size, cy * size, 0, cx * size, cy * size, r * size);
@@ -90,11 +96,12 @@ function useGlowTexture(palette: ScenePalette) {
   return texture;
 }
 
+/** Đĩa nền r = 3.2 ở z = -2.5 (khung nhìn ở độ sâu đó cao ~6.5): vừa lọt khung, mép đĩa đã là màu nền. */
 function Backdrop({ palette }: { palette: ScenePalette }) {
   const map = useGlowTexture(palette);
   return (
-    <mesh position={[0, 0, -2.5]}>
-      <planeGeometry args={[11, 11]} />
+    <mesh position={[0, 0.05, -2.5]}>
+      <circleGeometry args={[3.2, 96]} />
       <meshBasicMaterial map={map} toneMapped={false} />
     </mesh>
   );
@@ -138,8 +145,8 @@ export default function HeroScene({ dpr, animate, onReady }: Props) {
       label="Minh hoạ 3D: chai serum, thỏi son và chai nước hoa lơ lửng"
       camera={{ position: [0, 0.15, 6], fov: 42 }}
       className="absolute inset-0"
+      transparent
     >
-      <color attach="background" args={[palette.background]} />
       <Studio palette={palette} />
       <Backdrop palette={palette} />
       <Products palette={palette} animate={animate} />

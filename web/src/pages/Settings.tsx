@@ -2,8 +2,8 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { BellRing, LogOut, Send, Smartphone } from 'lucide-react';
-import { Button } from '../components/Button';
+import { BellRing, CircleAlert, CircleCheck, LogOut, MoonStar, Send, Smartphone, UserRound } from 'lucide-react';
+import { Button, buttonClass } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
 import { Field } from '../components/Field';
 import { disablePush, enablePush, IOS_INSTALL_HINT, needsIosInstall } from '../lib/push';
@@ -26,13 +26,22 @@ type PrefsValues = z.infer<typeof prefsSchema>;
 
 function Section({ title, icon, children }: { title: string; icon: ReactNode; children: ReactNode }) {
   return (
-    <section className="flex flex-col gap-md rounded-lg border border-border bg-card p-md">
-      <h2 className="m-0 flex items-center gap-sm text-xl font-semibold text-card-foreground">
-        {icon}
+    <section className="flex flex-col gap-md rounded-2xl border border-border bg-card p-lg">
+      <h2 className="m-0 flex items-center gap-md text-2xl text-card-foreground">
+        <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary-strong">{icon}</span>
         {title}
       </h2>
       {children}
     </section>
+  );
+}
+
+function Alert({ children }: { children: ReactNode }) {
+  return (
+    <p role="alert" className="m-0 flex items-center gap-sm text-sm text-destructive-strong">
+      <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
+      {children}
+    </p>
   );
 }
 
@@ -55,10 +64,10 @@ function Switch({ checked, onChange, label, disabled }: { checked: boolean; onCh
       >
         <span
           aria-hidden="true"
-          className={`relative h-8 w-14 rounded-full border-2 transition-colors duration-200 ${checked ? 'border-primary bg-primary' : 'border-border-strong bg-muted'}`}
+          className={`relative h-8 w-14 rounded-full border-2 transition-colors duration-200 ${checked ? 'border-primary bg-primary' : 'border-input bg-surface-sunken'}`}
         >
           <span
-            className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full transition-all duration-200 ${checked ? 'left-[calc(100%-1.5rem)] bg-on-primary' : 'left-1 bg-border-strong'}`}
+            className={`absolute top-1/2 size-5 -translate-y-1/2 rounded-full shadow-sm transition-all duration-200 ${checked ? 'left-[calc(100%-1.5rem)] bg-on-primary' : 'left-1 bg-muted-foreground'}`}
           />
         </span>
       </button>
@@ -94,17 +103,20 @@ export default function SettingsPage() {
 
   if (settings.isPending) {
     return (
-      <div aria-busy="true" role="status" aria-label="Đang tải cài đặt" className="mx-auto flex max-w-xl flex-col gap-md">
+      <div aria-busy="true" role="status" aria-label="Đang tải cài đặt" className="mx-auto flex max-w-2xl flex-col gap-md">
         {Array.from({ length: 3 }, (_, i) => (
-          <div key={i} className="h-40 animate-pulse rounded-lg bg-muted" />
+          <div key={i} className="h-40 animate-pulse rounded-2xl bg-muted" />
         ))}
       </div>
     );
   }
   if (settings.isError) {
     return (
-      <div role="alert" className="flex flex-col items-start gap-sm">
-        <p className="m-0 text-destructive-strong">Không tải được cài đặt.</p>
+      <div role="alert" className="mx-auto flex max-w-2xl flex-col items-start gap-md rounded-xl border border-destructive/40 bg-destructive-soft p-lg">
+        <p className="m-0 flex items-center gap-sm text-destructive-strong">
+          <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+          Không tải được cài đặt.
+        </p>
         <Button variant="secondary" onClick={() => void settings.refetch()}>
           Thử lại
         </Button>
@@ -155,11 +167,15 @@ export default function SettingsPage() {
     });
 
   return (
-    <div className="mx-auto flex max-w-xl flex-col gap-lg">
-      <h1 className="m-0 text-3xl font-semibold text-foreground">Cài đặt</h1>
+    <div className="mx-auto flex max-w-2xl flex-col gap-lg">
+      <div>
+        <h1 className="m-0 text-4xl text-foreground md:text-5xl">Cài đặt</h1>
+        <p className="m-0 mt-xs text-sm text-muted-foreground">Kênh nhận báo giá, ngưỡng giảm và giờ im lặng.</p>
+      </div>
 
-      <Section title="Telegram" icon={<Send aria-hidden="true" className="size-6" />}>
-        <p className="m-0 text-muted-foreground">
+      <Section title="Telegram" icon={<Send aria-hidden="true" className="size-5" />}>
+        <p className="m-0 flex items-center gap-sm text-muted-foreground">
+          {telegramConnected && <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-gold" />}
           {telegramConnected ? 'Đã kết nối. Bot sẽ nhắn khi sản phẩm giảm giá.' : 'Kết nối để nhận báo giá qua Telegram.'}
         </p>
         {telegramConnected ? (
@@ -171,23 +187,14 @@ export default function SettingsPage() {
           </>
         ) : (
           <>
-            <Button className="self-start" loading={linkToken.isPending} onClick={connectTelegram}>
+            <Button variant="secondary" className="self-start" loading={linkToken.isPending} onClick={connectTelegram}>
+              <Send aria-hidden="true" className="size-5" />
               Kết nối Telegram
             </Button>
-            {linkToken.isError && (
-              <p role="alert" className="m-0 text-sm text-destructive-strong">
-                Không tạo được liên kết. Vui lòng thử lại.
-              </p>
-            )}
+            {linkToken.isError && <Alert>Không tạo được liên kết. Vui lòng thử lại.</Alert>}
             {linkToken.isSuccess && (
               <div className="flex flex-col gap-sm">
-                <a
-                  href={linkToken.data.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex min-h-touch items-center justify-center gap-sm self-start rounded-md bg-primary px-lg font-semibold text-on-primary hover:opacity-90"
-                >
-                  <Send aria-hidden="true" className="size-5" />
+                <a href={linkToken.data.url} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary', 'md', 'self-start border-primary/60')}>
                   Mở Telegram để kết nối
                 </a>
                 <p className="m-0 text-sm text-muted-foreground">Bấm “Start” với bot trong Telegram, rồi quay lại đây và tải lại trang.</p>
@@ -197,10 +204,10 @@ export default function SettingsPage() {
         )}
       </Section>
 
-      <Section title="Thông báo đẩy" icon={<BellRing aria-hidden="true" className="size-6" />}>
+      <Section title="Thông báo đẩy" icon={<BellRing aria-hidden="true" className="size-5" />}>
         <Switch label="Thông báo trên thiết bị này" checked={s.notifyPush} onChange={(v) => void togglePush(v)} disabled={pushBusy} />
         {needsIosInstall() && (
-          <p className="m-0 flex items-start gap-sm rounded-md bg-muted p-md text-sm text-foreground">
+          <p className="m-0 flex items-start gap-sm rounded-lg bg-muted p-md text-sm text-foreground">
             <Smartphone aria-hidden="true" className="mt-xs size-5 shrink-0" />
             {IOS_INSTALL_HINT}
           </p>
@@ -212,7 +219,7 @@ export default function SettingsPage() {
         )}
       </Section>
 
-      <Section title="Ngưỡng và giờ im lặng" icon={null}>
+      <Section title="Ngưỡng và giờ im lặng" icon={<MoonStar aria-hidden="true" className="size-5" />}>
         <form
           noValidate
           className="flex flex-col gap-md"
@@ -234,13 +241,10 @@ export default function SettingsPage() {
             <Field label="Im lặng từ" type="time" error={errors.quietStart?.message} {...register('quietStart')} />
             <Field label="Đến" type="time" error={errors.quietEnd?.message} {...register('quietEnd')} />
           </div>
-          {update.isError && (
-            <p role="alert" className="m-0 text-sm text-destructive-strong">
-              Không lưu được. Vui lòng thử lại.
-            </p>
-          )}
+          {update.isError && <Alert>Không lưu được. Vui lòng thử lại.</Alert>}
           {saved && !update.isPending && (
-            <p role="status" className="m-0 text-sm text-muted-foreground">
+            <p role="status" className="m-0 flex items-center gap-sm text-sm text-foreground">
+              <CircleCheck aria-hidden="true" className="size-4 shrink-0 text-gold" />
               Đã lưu.
             </p>
           )}
@@ -250,9 +254,10 @@ export default function SettingsPage() {
         </form>
       </Section>
 
-      <Section title="Tài khoản" icon={null}>
-        <p className="m-0 text-foreground">
-          {me.data?.name} <span className="text-muted-foreground">· {me.data?.email}</span>
+      <Section title="Tài khoản" icon={<UserRound aria-hidden="true" className="size-5" />}>
+        <p className="m-0 flex flex-col text-foreground">
+          <span className="font-semibold">{me.data?.name}</span>
+          <span className="break-all text-sm text-muted-foreground">{me.data?.email}</span>
         </p>
         <Button variant="secondary" className="self-start" loading={logout.isPending} onClick={() => logout.mutate()}>
           <LogOut aria-hidden="true" className="size-5" />

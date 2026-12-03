@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">
+  <!-- Logo GlowShelf (Rose Noir). Cùng hình với web/src/components/Logo.tsx; màu khớp tokens.css
+       (--color-background #16101A, --color-gold #D4B483, --color-primary #E3A8B5). -->
+  <rect width="40" height="40" rx="9" fill="#16101A"/>
+  <g transform="translate(20 20.5) scale(0.84) translate(-20 -20.5)">
+    <path d="M8 36V17a12 12 0 0 1 24 0v19" fill="none" stroke="#D4B483" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="5" y1="36" x2="35" y2="36" stroke="#D4B483" stroke-width="2.6" stroke-linecap="round"/>
+    <rect x="16.5" y="22" width="7" height="12" rx="2.2" fill="#E3A8B5"/>
+    <rect x="18" y="18.5" width="4" height="3.5" rx="1" fill="#D4B483"/>
+    <path d="M27 9.5l1 2.6 2.6 1-2.6 1-1 2.6-1-2.6-2.6-1 2.6-1z" fill="#E3A8B5"/>
+  </g>
+</svg>

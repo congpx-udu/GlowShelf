@@ -1,38 +1,77 @@
-/* Design tokens GlowShelf.
- * Nguồn: design-system/glowshelf/tokens.css (màu + font) + MASTER.md (spacing, shadow).
- * MASTER.md cấm dark mode -> không có biến thể tối.
+/* Design tokens GlowShelf · Rose Noir (2026-12-03, người dùng duyệt).
+ * Nguồn: design-system/glowshelf/tokens.css (màu + font) + MASTER.md (spacing, radius, shadow).
+ * Giao diện chỉ có chế độ tối (color-scheme: dark); không có biến thể sáng.
  *
- * Contrast (tính số, WCAG):
- *  - primary #EC4899 trên nền/trắng chỉ ~3.2-3.5:1  -> CHỈ dùng làm nền nút, viền, trang trí lớn.
- *  - chữ/link hồng dùng --color-primary-strong #BE185D: 5.53:1 trên background, 6.04:1 trên card, 5.26:1 trên muted.
- *  - on-primary #000 trên primary 5.95:1; foreground #831843 trên background 8.84:1; muted-foreground 6.94:1.
- *  - chữ lỗi dùng --color-destructive-strong (destructive #DC2626 chỉ 4.42:1 trên background).
- *  - viền ô nhập dùng --color-border-strong #64748B 4.76:1 trên card (>= 3:1 cho UI component).
+ * Quy tắc dùng màu:
+ *  - Hồng phấn --color-primary chỉ làm NỀN (nút chính, chip đang chọn, viền nhấn, ring) với chữ --color-on-primary (tối).
+ *  - Chữ/link hồng dùng --color-primary-strong. Nền hồng nhạt (ô thống kê nổi bật, chọn nhẹ) dùng --color-primary-soft.
+ *  - Vàng champagne --color-gold cho badge "−x%", logo, điểm nhấn; chữ trên nền vàng là --color-on-gold.
+ *  - Viền ô nhập / công tắc dùng --color-input (>= 3:1); --color-border/--color-border-strong chỉ để chia vùng, trang trí.
+ *
+ * Contrast (WCAG, tính số):
+ *  foreground #F4ECE7: 16.03 trên background, 14.92 trên card, 16.44 trên sunken, 13.35 trên muted, 12.26 trên primary-soft.
+ *  muted-foreground #B5A6B0: 8.05 background, 7.50 card, 8.26 sunken, 6.71 muted, 6.16 primary-soft.
+ *  primary-strong #EDB9C4: 10.98 background, 10.23 card, 9.15 muted, 8.40 primary-soft.
+ *  on-primary #1A0F16 trên primary #E3A8B5: 9.37. on-gold #1A120A trên gold #D4B483: 9.39. gold làm chữ: 9.49 bg, 8.83 card.
+ *  destructive-strong #F59E8B: 9.03 bg, 8.41 card, 7.29 destructive-soft. on-destructive trên destructive #E0707A: 6.02.
+ *  input #7A6A7E: 3.47 trên card, 3.73 trên background (UI >= 3:1). ring #E3A8B5: 9.38 bg, 8.73 card.
  */
 
 :root {
-  --color-primary: #EC4899;
-  --color-on-primary: #000000;
-  --color-primary-strong: #BE185D;
-  --color-secondary: #F9A8D4;
-  --color-on-secondary: #0F172A;
-  --color-accent: #8B5CF6;
-  --color-on-accent: #000000;
-  --color-background: #FDF2F8;
-  --color-foreground: #831843;
-  --color-card: #FFFFFF;
-  --color-card-foreground: #831843;
-  --color-muted: #F1EEF5;
-  --color-muted-foreground: #475569;
-  --color-border: #FBCFE8;
-  --color-border-strong: #64748B;
-  --color-destructive: #DC2626;
-  --color-destructive-strong: #B91C1C;
-  --color-on-destructive: #FFFFFF;
-  --color-ring: #EC4899;
-  --color-overlay: rgb(0 0 0 / 0.5);
-  --font-heading: "Playfair Display", serif;
-  --font-body: Inter, sans-serif;
+  color-scheme: dark;
+
+  /* Bề mặt */
+  --color-background: #16101A;
+  --color-surface-sunken: #120D16;
+  --color-card: #1F1724;
+  --color-muted: #2A2030;
+
+  /* Chữ */
+  --color-foreground: #F4ECE7;
+  --color-card-foreground: #F4ECE7;
+  --color-muted-foreground: #B5A6B0;
+
+  /* Đường kẻ */
+  --color-border: #2C2231;
+  --color-border-strong: #463A4C;
+  --color-input: #7A6A7E;
+
+  /* Hồng phấn (nền) + chữ hồng + nền hồng nhạt */
+  --color-primary: #E3A8B5;
+  --color-on-primary: #1A0F16;
+  --color-primary-strong: #EDB9C4;
+  --color-primary-soft: #3A2333;
+
+  /* Vàng champagne (badge, logo, điểm nhấn) */
+  --color-gold: #D4B483;
+  --color-on-gold: #1A120A;
+
+  /* Lỗi / xoá */
+  --color-destructive: #E0707A;
+  --color-on-destructive: #1A0F16;
+  --color-destructive-strong: #F59E8B;
+  --color-destructive-soft: #3A1E24;
+
+  /* Loại sự kiện trên lịch (viền trái pill, chấm, icon; luôn kèm icon + nhãn chữ, không chỉ dựa vào màu).
+   * Đều sáng trên nền tối: >= 7.28:1 so với card (dùng làm icon/viền, chữ của pill vẫn là --color-foreground). */
+  --color-event-sale: #E3A8B5;
+  --color-event-payday: #D4B483;
+  --color-event-mega: #B9A3E3;
+  --color-event-tet: #EFAF85;
+  --color-event-custom: #9CC9B4;
+  --color-event-expiry: #F28A8A;
+
+  --color-ring: #E3A8B5;
+  --color-overlay: rgb(8 5 10 / 0.72);
+
+  /* Quầng sáng mận (nền hero, ảnh thiếu) - chỉ trang trí, không đặt chữ trực tiếp lên */
+  --color-glow: #4A2C42;
+  --color-glow-mid: #221726;
+  --color-thumb-from: #2B1F31;
+  --color-thumb-to: #1C1520;
+
+  --font-heading: "Cormorant Garamond", "Times New Roman", serif;
+  --font-body: Manrope, system-ui, sans-serif;
 
   /* Spacing (MASTER.md) */
   --space-xs: 0.25rem;
@@ -48,17 +87,18 @@
   /* Sidebar thu gọn (icon + nhãn nhỏ) cho tablet 768-1023px để nội dung không bị ép thành cột hẹp. */
   --size-rail: 88px;
 
-  /* Radius (MASTER.md: button/input 8px, card 12px, modal 16px) */
-  --radius-md: 8px;
+  /* Radius: ô nhập 12px, thẻ 16px, khung lớn 24px, nút/chip dạng viên thuốc */
+  --radius-md: 10px;
   --radius-lg: 12px;
   --radius-xl: 16px;
+  --radius-2xl: 24px;
   --radius-full: 9999px;
 
-  /* Shadow (MASTER.md) */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05);
-  --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 10px 15px rgba(0, 0, 0, 0.1);
-  --shadow-xl: 0 20px 25px rgba(0, 0, 0, 0.15);
+  /* Shadow cho nền tối: đậm hơn, mềm, không viền sáng */
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --shadow-md: 0 6px 16px rgb(0 0 0 / 0.35);
+  --shadow-lg: 0 12px 32px rgb(0 0 0 / 0.45);
+  --shadow-xl: 0 24px 56px rgb(0 0 0 / 0.55);
 
   /* Motion */
   --duration-base: 200ms;

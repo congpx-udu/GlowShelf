@@ -44,3 +44,25 @@ export function countdown(days: number): string {
   if (days === 1) return 'Ngày mai';
   return `Còn ${days} ngày`;
 }
+
+/** Giá đang hiển thị (bestPrice) và giá gốc gạch ngang của chính link đó, nếu sàn trả giá gốc cao hơn. */
+export function priceWithOriginal(product: ProductDTO): { price?: number; original?: number } {
+  const price = product.bestPrice;
+  if (price == null) return {};
+  const link = product.links.find((l) => l.lastPrice === price && l.originalPrice != null && l.originalPrice > price);
+  return { price, original: link?.originalPrice };
+}
+
+/**
+ * Tổng số tiền đang được giảm: cộng (originalPrice − lastPrice) của mọi link đang sale theo giá gốc sàn báo.
+ * Không phải "đã tiết kiệm" (người dùng chưa chắc đã mua) nên giao diện gọi là "Tổng đang giảm".
+ */
+export function totalDiscount(products: ProductDTO[]): number {
+  let sum = 0;
+  for (const p of products) {
+    for (const l of p.links) {
+      if (l.originalPrice != null && l.lastPrice != null && l.originalPrice > l.lastPrice) sum += l.originalPrice - l.lastPrice;
+    }
+  }
+  return sum;
+}
