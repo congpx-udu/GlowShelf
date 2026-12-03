@@ -56,6 +56,10 @@ describe('SaleCalendar', () => {
     expect(today).toHaveAttribute('tabindex', '0');
     expect(screen.getByRole('button', { name: 'Thứ Bảy, 12 tháng 12, 1 sự kiện' })).toHaveAttribute('tabindex', '-1');
 
+    // Chỉ MỘT điểm Tab trong lưới: pill không nằm trong thứ tự Tab.
+    const grid = screen.getByRole('grid');
+    expect(grid.querySelectorAll('[tabindex="0"]')).toHaveLength(1);
+    expect(screen.getByRole('button', { name: /Hết hạn: Kem chống nắng/ })).toHaveAttribute('tabindex', '-1');
     await user.click(screen.getByRole('button', { name: /Hết hạn: Kem chống nắng/ }));
     expect(onOpen).toHaveBeenCalledWith(EVENTS[1]);
     expect(onDay).not.toHaveBeenCalled();

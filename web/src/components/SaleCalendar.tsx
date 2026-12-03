@@ -70,6 +70,10 @@ export function Legend() {
 
 /* ---------- Pill (lưới tháng/tuần) và dòng sự kiện (danh sách, >= 44px) ---------- */
 
+/**
+ * Pill trong lưới tháng/tuần: tabIndex -1 để lưới chỉ có MỘT điểm Tab (roving tabindex trên ô ngày).
+ * Người dùng bàn phím mở sự kiện qua Enter trên ô ngày (hộp thoại liệt kê sự kiện của ngày) hoặc chế độ Ngày.
+ */
 export function EventPill({ event, onOpen }: { event: CalendarEventDTO; onOpen: (e: CalendarEventDTO) => void }) {
   const k = kindOf(event);
   const { icon: Icon, pill, tint, label } = KIND_META[k];
@@ -80,9 +84,10 @@ export function EventPill({ event, onOpen }: { event: CalendarEventDTO; onOpen: 
         ev.stopPropagation();
         onOpen(event);
       }}
+      tabIndex={-1}
       title={eventTitle(event)}
       aria-label={`${eventTitle(event)} (${label})`}
-      className={`pointer-events-auto relative z-10 flex min-h-6 w-full min-w-0 items-center gap-xs rounded-md border-l-[3px] px-xs py-[3px] text-left text-xs font-medium text-foreground transition-[filter] duration-200 hover:brightness-125 ${pill}`}
+      className={`pointer-events-auto relative z-10 flex min-h-6 w-full min-w-0 items-center gap-xs rounded-md border-l-[3px] px-xs py-[3px] text-left text-xs font-medium text-foreground transition-[filter] duration-200 hover:brightness-125 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring ${pill}`}
     >
       <Icon aria-hidden="true" className={`size-3.5 shrink-0 ${tint}`} />
       <span className="truncate">{eventTitle(event)}</span>
@@ -249,8 +254,9 @@ export function MonthGrid({ from, to, anchor, today, byDate, focusDate, wantFocu
                       {more > 0 && (
                         <button
                           type="button"
+                          tabIndex={-1}
                           onClick={() => onMore(date)}
-                          className="pointer-events-auto relative z-10 min-h-6 rounded-md px-xs text-left text-xs font-semibold text-primary-strong hover:bg-muted"
+                          className="pointer-events-auto relative z-10 min-h-6 rounded-md px-xs text-left text-xs font-semibold text-primary-strong hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring"
                         >
                           +{more} nữa
                         </button>

@@ -135,7 +135,7 @@ function AddEventDialog({ date, today, existing, onClose, onOpen }: { date: stri
   };
 
   return (
-    <Modal open={date != null} title={past ? 'Ngày đã qua' : 'Thêm sự kiện'} subtitle={date ? longDateVi(date, true) : undefined} onClose={close}>
+    <Modal open={date != null} title={past ? 'Sự kiện trong ngày' : 'Thêm sự kiện'} subtitle={date ? longDateVi(date, true) : undefined} onClose={close}>
       {existing.length > 0 && (
         <div className="mb-md flex flex-col gap-xs">
           <p className="m-0 text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Trong ngày này</p>
@@ -153,7 +153,9 @@ function AddEventDialog({ date, today, existing, onClose, onOpen }: { date: stri
         </div>
       )}
       {past ? (
-        <p className="m-0 text-muted-foreground">Chỉ thêm được sự kiện từ hôm nay trở đi.</p>
+        <p className="m-0 text-muted-foreground">
+          {existing.length === 0 ? 'Không có sự kiện. ' : ''}Ngày đã qua: chỉ thêm được sự kiện từ hôm nay trở đi.
+        </p>
       ) : (
         <form noValidate onSubmit={submit} className="flex flex-col gap-md">
           <Field
