@@ -8,7 +8,7 @@ const productLinkSchema = new Schema(
     platform: { type: String, enum: PLATFORMS, required: true },
     url: { type: String, required: true },
     resolvedUrl: String,
-    // id đã parse từ URL: Shopee dùng shopId/itemId, TikTok dùng productId
+    // id đã parse từ URL: Shopee dùng shopId/itemId, TikTok dùng tiktokProductId (id sản phẩm TikTok, không phải productId của Product)
     shopId: String,
     itemId: String,
     tiktokProductId: String,

@@ -22,11 +22,18 @@ Chi tiết thiết kế: [docs/superpowers/specs/2026-12-03-glowshelf-design.md]
 
 React + Vite + TypeScript, Tailwind CSS, Framer Motion, React Three Fiber, TanStack Query · Hono + Mongoose (MongoDB Atlas) chạy trên Vercel serverless · bot giá Node/TS trên GitHub Actions · Zod dùng chung · Vitest + Playwright.
 
+## API (đều dưới `/api`, cần đăng nhập trừ auth)
+
+- `GET/POST /products`, `GET/PATCH/DELETE /products/:id` (lọc `?status=&category=&q=`)
+- `POST /products/:id/links` (tự theo redirect link rút gọn Shopee/TikTok)
+- `PATCH/DELETE /links/:id`, `GET /links/:id/history?days=90`
+- Dữ liệu không thuộc user hiện tại luôn trả 404 `{ "error": "not-found" }`.
+
 ## Cấu trúc thư mục
 
 ```
 shared/            Zod schemas, enums, parser URL, tiện ích giá & lịch sale (dùng chung)
-server/            API Hono + Mongoose: app, db, models, auth/session, routes (auth xong; products/links ở Task 4-5)
+server/            API Hono + Mongoose: app, db, models, auth/session, routes (auth, products, links)
 web/               Vite React app (sẽ bổ sung ở Task 6-8)
 worker/            Bot giá + luật thông báo (sẽ bổ sung ở Task 9)
 api/               Điểm vào Vercel Functions: `api/[...route].ts` (Hono qua `getRequestListener`)
