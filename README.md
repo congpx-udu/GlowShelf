@@ -101,7 +101,7 @@ Không commit `.env*` (trừ `.env.example`), `node_modules`, `dist`, `.superpow
 
 ## Kiểm thử
 
-- `npm run typecheck` và `npm test` (hiện có).
+- `npm run typecheck` và `npm test` (hiện có). Test của `shared`: `enums`, `parseUrl`, `price`, `saleCalendar` (`shared/src/*.test.ts`).
 - Test server (mongodb-memory-server): sẽ bổ sung ở Task 3-5.
 - Test worker + `npm run worker -- --dry-run`: sẽ bổ sung ở Task 9.
 - Playwright e2e (iPhone, iPad, desktop) và Lighthouse: sẽ bổ sung ở Task 10.

@@ -28,7 +28,7 @@ Workspaces hiện có: `shared`. Các task sau thêm `server`, `web`, `worker` v
 
 | Việc | Thư mục / file |
 |------|----------------|
-| Enum, Zod schema, parser URL, giá, lịch sale dùng chung | `shared/src/` |
+| Enum, Zod schema, parser URL, giá, lịch sale dùng chung | `shared/src/` (export hết qua `index.ts`: `parseProductUrl`/`InvalidUrlError` ở `parseUrl.ts`, `parseVndPrice`/`formatVnd` ở `price.ts`, `registerSchema`/`loginSchema`/`productInputSchema`/`linkInputSchema`/`settingsSchema` ở `schemas.ts`, `getSaleEvents`/`upcomingSaleEvents` ở `saleCalendar.ts`) |
 | API Hono (app, db, models, routes, auth, lib) | `server/src/` |
 | Điểm vào Vercel Functions | `api/[...route].ts` |
 | Bot giá (rules, sources, notify, run) | `worker/src/` |
