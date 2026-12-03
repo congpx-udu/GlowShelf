@@ -1,12 +1,14 @@
 import { lazy, Suspense, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, ExternalLink, ImageOff, Pause, Pencil, Play, Plus, Tag, Trash2 } from 'lucide-react';
+import { ArrowLeft, CircleAlert, ExternalLink, Pause, Pencil, Play, Plus, Trash2 } from 'lucide-react';
 import { formatVnd } from '@glowshelf/shared';
-import { Button } from '../components/Button';
+import { Button, buttonClass } from '../components/Button';
 import { ConfirmDialog } from '../components/ConfirmDialog';
+import { controlClass } from '../components/Field';
+import { ProductImage, SaleBadge } from '../components/ProductCard';
 import { ApiError } from '../lib/api';
 import { CATEGORY_LABELS, PLATFORM_LABELS, STATUS_LABELS, TRACK_STATUS_LABELS } from '../lib/labels';
-import { saleBadgeText } from '../lib/sale';
+import { priceWithOriginal } from '../lib/sale';
 import {
   useAddLink,
   useDeleteLink,
@@ -22,11 +24,13 @@ const PriceChart = lazy(() => import('../components/PriceChart'));
 
 const dateTimeFmt = new Intl.DateTimeFormat('vi-VN', { dateStyle: 'short', timeStyle: 'short', timeZone: 'Asia/Ho_Chi_Minh' });
 
-function PriceStat({ label, value }: { label: string; value?: number }) {
+function PriceStat({ label, value, tone = 'default' }: { label: string; value?: number; tone?: 'default' | 'gold' }) {
   return (
-    <div>
-      <dt className="text-sm text-muted-foreground">{label}</dt>
-      <dd className="m-0 font-semibold text-foreground">{value != null ? formatVnd(value) : '—'}</dd>
+    <div className="min-w-0 rounded-lg bg-surface-sunken px-sm py-sm sm:px-md">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className={`m-0 truncate text-sm font-bold sm:text-base ${tone === 'gold' ? 'text-gold' : 'text-foreground'}`}>
+        {value != null ? formatVnd(value) : '—'}
+      </dd>
     </div>
   );
 }
@@ -41,9 +45,9 @@ function LinkCard({ link, selected, onSelect, onDelete }: { link: LinkDTO; selec
   const manualValid = Number.isInteger(manualValue) && manualValue > 0;
 
   return (
-    <li className={`list-none rounded-lg border bg-card p-md ${selected ? 'border-primary' : 'border-border'}`}>
+    <li className={`list-none rounded-xl border bg-card p-md transition-colors duration-200 sm:p-lg ${selected ? 'border-primary/70' : 'border-border'}`}>
       <div className="flex flex-wrap items-center justify-between gap-sm">
-        <p className="m-0 font-semibold text-card-foreground">{PLATFORM_LABELS[link.platform]}</p>
+        <p className="m-0 font-heading text-xl font-semibold text-card-foreground">{PLATFORM_LABELS[link.platform]}</p>
         <p className="m-0 inline-flex items-center gap-xs text-sm text-muted-foreground">
           <StatusIcon aria-hidden="true" className="size-4" />
           {link.tracking ? status.text : 'Đã tạm dừng theo dõi'}
@@ -52,7 +56,7 @@ function LinkCard({ link, selected, onSelect, onDelete }: { link: LinkDTO; selec
       <dl className="my-md grid grid-cols-3 gap-sm">
         <PriceStat label="Hiện tại" value={link.lastPrice ?? link.manualPrice} />
         <PriceStat label="Thấp nhất" value={link.lowestPrice} />
-        <PriceStat label="Mục tiêu" value={link.targetPrice} />
+        <PriceStat label="Mục tiêu" value={link.targetPrice} tone="gold" />
       </dl>
       {link.lastCheckedAt && <p className="mb-md mt-0 text-sm text-muted-foreground">Kiểm tra lần cuối: {dateTimeFmt.format(new Date(link.lastCheckedAt))}</p>}
 
@@ -73,7 +77,7 @@ function LinkCard({ link, selected, onSelect, onDelete }: { link: LinkDTO; selec
             value={manual}
             onChange={(e) => setManual(e.target.value)}
             placeholder="Nhập giá hiện tại (₫)"
-            className="min-h-touch min-w-0 flex-1 rounded-md border border-border-strong bg-card px-md text-base text-foreground"
+            className={`min-h-touch min-w-0 flex-1 border-input ${controlClass}`}
           />
           <Button type="submit" variant="secondary" disabled={!manualValid} loading={update.isPending}>
             Lưu giá
@@ -86,14 +90,16 @@ function LinkCard({ link, selected, onSelect, onDelete }: { link: LinkDTO; selec
           href={link.url}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex min-h-touch items-center gap-sm rounded-md bg-primary px-lg font-semibold text-on-primary hover:opacity-90"
+          className={buttonClass(selected ? 'primary' : 'secondary')}
         >
           <ExternalLink aria-hidden="true" className="size-5" />
           Mua ngay
         </a>
-        <Button variant="secondary" aria-pressed={selected} onClick={onSelect}>
-          Xem biểu đồ
-        </Button>
+        {!selected && (
+          <Button variant="secondary" aria-pressed={selected} onClick={onSelect}>
+            Xem biểu đồ
+          </Button>
+        )}
         <Button
           variant="ghost"
           loading={update.isPending}
@@ -133,22 +139,23 @@ function AddLinkForm({ productId, onDone }: { productId: string; onDone: () => v
   };
 
   return (
-    <form noValidate onSubmit={submit} className="flex flex-col gap-sm rounded-lg border border-border bg-card p-md">
-      <label htmlFor="add-link-url" className="text-sm font-medium text-foreground">
+    <form noValidate onSubmit={submit} className="flex flex-col gap-sm rounded-xl border border-border-strong bg-card p-md sm:p-lg">
+      <label htmlFor="add-link-url" className="text-sm font-semibold text-foreground">
         Link sản phẩm
       </label>
-      <input id="add-link-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} className="min-h-touch rounded-md border border-border-strong bg-card px-md text-base text-foreground" />
-      <label htmlFor="add-link-target" className="text-sm font-medium text-foreground">
+      <input id="add-link-url" type="url" value={url} onChange={(e) => setUrl(e.target.value)} className={`min-h-touch border-input ${controlClass}`} />
+      <label htmlFor="add-link-target" className="mt-xs text-sm font-semibold text-foreground">
         Giá mục tiêu (₫, không bắt buộc)
       </label>
-      <input id="add-link-target" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value)} className="min-h-touch rounded-md border border-border-strong bg-card px-md text-base text-foreground" />
+      <input id="add-link-target" inputMode="numeric" value={target} onChange={(e) => setTarget(e.target.value)} className={`min-h-touch border-input ${controlClass}`} />
       {error && (
-        <p role="alert" className="m-0 text-sm text-destructive-strong">
+        <p role="alert" className="m-0 flex items-center gap-xs text-sm text-destructive-strong">
+          <CircleAlert aria-hidden="true" className="size-4 shrink-0" />
           {error}
         </p>
       )}
-      <div className="flex justify-end gap-sm">
-        <Button variant="secondary" onClick={onDone}>
+      <div className="mt-xs flex justify-end gap-sm">
+        <Button variant="ghost" onClick={onDone}>
           Huỷ
         </Button>
         <Button type="submit" loading={add.isPending}>
@@ -162,14 +169,15 @@ function AddLinkForm({ productId, onDone }: { productId: string; onDone: () => v
 function HistorySection({ link }: { link: LinkDTO }) {
   const history = useLinkHistory(link._id);
   return (
-    <section aria-labelledby="history-title" className="rounded-lg border border-border bg-card p-md">
-      <h2 id="history-title" className="m-0 mb-md text-xl font-semibold text-card-foreground">
+    <section aria-labelledby="history-title" className="rounded-2xl border border-border bg-card p-md sm:p-lg">
+      <h2 id="history-title" className="m-0 mb-md text-2xl text-card-foreground">
         Lịch sử giá · {PLATFORM_LABELS[link.platform]}
       </h2>
       {history.isPending ? (
         <div className="h-64 animate-pulse rounded-md bg-muted" aria-busy="true" role="status" aria-label="Đang tải biểu đồ" />
       ) : history.isError ? (
-        <p role="alert" className="m-0 text-destructive-strong">
+        <p role="alert" className="m-0 flex items-center gap-sm text-destructive-strong">
+          <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
           Không tải được lịch sử giá.
         </p>
       ) : history.data.length === 0 ? (
@@ -198,17 +206,20 @@ export default function ProductDetail() {
   if (product.isPending) {
     return (
       <div aria-busy="true" role="status" aria-label="Đang tải" className="mx-auto grid max-w-4xl gap-lg md:grid-cols-2">
-        <div className="aspect-square animate-pulse rounded-lg bg-muted" />
-        <div className="h-64 animate-pulse rounded-lg bg-muted" />
+        <div className="aspect-[4/3] animate-pulse rounded-2xl bg-muted md:aspect-square" />
+        <div className="h-64 animate-pulse rounded-2xl bg-muted" />
       </div>
     );
   }
   if (product.isError) {
     const notFound = product.error instanceof ApiError && product.error.status === 404;
     return (
-      <div role="alert" className="flex flex-col items-start gap-md">
-        <p className="m-0 text-destructive-strong">{notFound ? 'Không tìm thấy sản phẩm này.' : 'Không tải được sản phẩm.'}</p>
-        <Link to="/tu-do" className="font-semibold text-primary-strong underline">
+      <div role="alert" className="mx-auto flex max-w-xl flex-col items-start gap-md rounded-xl border border-destructive/40 bg-destructive-soft p-lg">
+        <p className="m-0 flex items-center gap-sm text-destructive-strong">
+          <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+          {notFound ? 'Không tìm thấy sản phẩm này.' : 'Không tải được sản phẩm.'}
+        </p>
+        <Link to="/tu-do" className={buttonClass('secondary')}>
           Về tủ đồ
         </Link>
       </div>
@@ -217,50 +228,59 @@ export default function ProductDetail() {
 
   const p = product.data;
   const selected = p.links.find((l) => l._id === selectedId) ?? p.links[0];
+  const { price, original } = priceWithOriginal(p);
 
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-lg">
       <header className="flex items-center gap-sm">
-        <Link to="/tu-do" aria-label="Quay lại tủ đồ" className="flex size-touch items-center justify-center rounded-md text-muted-foreground hover:bg-muted">
-          <ArrowLeft aria-hidden="true" className="size-6" />
+        <Link
+          to="/tu-do"
+          aria-label="Quay lại tủ đồ"
+          className="flex size-touch shrink-0 items-center justify-center rounded-full border border-border-strong text-foreground transition-colors duration-200 hover:bg-muted"
+        >
+          <ArrowLeft aria-hidden="true" className="size-5" />
         </Link>
-        <h1 className="m-0 flex-1 text-2xl font-semibold text-foreground md:text-3xl">{p.name}</h1>
+        <p className="m-0 text-sm text-muted-foreground">Tủ đồ</p>
       </header>
 
       <div className="grid gap-lg md:grid-cols-2">
         {/* Mobile: khung 4:3 (ảnh vuông full-width đẩy giá/nút xuống quá sâu), ảnh contain để không cắt sản phẩm. */}
-        <div className="relative aspect-[4/3] w-full overflow-hidden rounded-lg bg-muted md:aspect-square">
-          {p.imageUrl ? (
-            <img src={p.imageUrl} alt={p.name} width={600} height={600} className="size-full object-contain md:object-cover" />
-          ) : (
-            <div className="grid size-full place-items-center text-muted-foreground">
-              <ImageOff aria-hidden="true" className="size-12" />
-              <span className="sr-only">Chưa có ảnh</span>
-            </div>
-          )}
-          {p.onSale && (
-            <span className="absolute left-sm top-sm inline-flex items-center gap-xs rounded-full bg-primary px-sm py-xs text-sm font-semibold text-on-primary">
-              <Tag aria-hidden="true" className="size-4" />
-              {saleBadgeText(p)}
-            </span>
-          )}
+        <div className="thumb-bg relative aspect-[4/3] w-full overflow-hidden rounded-2xl border border-border md:aspect-square">
+          <ProductImage src={p.imageUrl} alt={p.name} fit="contain" size={600} />
+          <SaleBadge product={p} className="absolute left-md top-md px-md py-xs text-sm" />
         </div>
         <div className="flex flex-col gap-md">
-          {p.brand && <p className="m-0 text-muted-foreground">{p.brand}</p>}
-          <p className="m-0 text-muted-foreground">
-            {CATEGORY_LABELS[p.category]} · {STATUS_LABELS[p.status]}
+          {p.brand && <p className="m-0 text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">{p.brand}</p>}
+          <h1 className="m-0 text-4xl leading-tight text-foreground md:text-5xl">{p.name}</h1>
+          <p className="m-0 flex flex-wrap gap-xs">
+            <span className="rounded-full border border-border-strong px-sm py-[3px] text-xs text-muted-foreground">{CATEGORY_LABELS[p.category]}</span>
+            <span className="rounded-full border border-border-strong px-sm py-[3px] text-xs text-muted-foreground">{STATUS_LABELS[p.status]}</span>
           </p>
-          <p className="m-0 text-2xl font-semibold text-primary-strong">{p.bestPrice != null ? formatVnd(p.bestPrice) : 'Chưa có giá'}</p>
-          {p.notes ? <p className="m-0 whitespace-pre-wrap text-foreground">{p.notes}</p> : <p className="m-0 text-muted-foreground">Chưa có ghi chú.</p>}
+          <p className="m-0 flex flex-wrap items-baseline gap-x-md gap-y-xs">
+            {price != null ? (
+              <>
+                <span className="text-3xl font-bold text-foreground">{formatVnd(price)}</span>
+                {original != null && (
+                  <s className="text-base text-muted-foreground">
+                    <span className="sr-only">Giá gốc </span>
+                    {formatVnd(original)}
+                  </s>
+                )}
+              </>
+            ) : (
+              <span className="text-xl text-muted-foreground">Chưa có giá</span>
+            )}
+          </p>
+          <div className="rounded-xl border border-border bg-card p-md">
+            <p className="m-0 mb-xs text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">Ghi chú</p>
+            {p.notes ? <p className="m-0 whitespace-pre-wrap text-foreground">{p.notes}</p> : <p className="m-0 text-muted-foreground">Chưa có ghi chú.</p>}
+          </div>
           <div className="mt-auto flex flex-wrap gap-sm">
-            <Link
-              to={`/sp/${p._id}/sua`}
-              className="inline-flex min-h-touch items-center gap-sm rounded-md border-2 border-primary px-lg font-semibold text-foreground hover:bg-muted"
-            >
+            <Link to={`/sp/${p._id}/sua`} className={buttonClass('secondary')}>
               <Pencil aria-hidden="true" className="size-5" />
               Sửa
             </Link>
-            <Button variant="ghost" onClick={() => setConfirm({ kind: 'product' })}>
+            <Button variant="ghost" className="hover:text-destructive-strong" onClick={() => setConfirm({ kind: 'product' })}>
               <Trash2 aria-hidden="true" className="size-5" />
               Xoá sản phẩm
             </Button>
@@ -270,11 +290,11 @@ export default function ProductDetail() {
 
       <section aria-labelledby="links-title" className="flex flex-col gap-md">
         <div className="flex items-center justify-between gap-md">
-          <h2 id="links-title" className="m-0 text-xl font-semibold text-foreground">
+          <h2 id="links-title" className="m-0 text-2xl text-foreground">
             Link theo dõi
           </h2>
           {!adding && (
-            <Button variant="secondary" onClick={() => setAdding(true)}>
+            <Button variant="secondary" size="sm" onClick={() => setAdding(true)}>
               <Plus aria-hidden="true" className="size-5" />
               Thêm link
             </Button>
@@ -282,7 +302,7 @@ export default function ProductDetail() {
         </div>
         {adding && <AddLinkForm productId={p._id} onDone={() => setAdding(false)} />}
         {p.links.length === 0 && !adding ? (
-          <p className="m-0 rounded-lg bg-muted p-md text-muted-foreground">Chưa có link nào. Thêm link Shopee hoặc TikTok Shop để theo dõi giá.</p>
+          <p className="m-0 rounded-xl border border-dashed border-border-strong p-lg text-center text-muted-foreground">Chưa có link nào. Thêm link Shopee hoặc TikTok Shop để theo dõi giá.</p>
         ) : (
           <ul className="m-0 flex list-none flex-col gap-md p-0">
             {p.links.map((l) => (

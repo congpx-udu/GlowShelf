@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { registerSchema, type RegisterInput } from '@glowshelf/shared';
+import { CircleAlert } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { AuthLayout } from '../components/AuthLayout';
@@ -37,7 +38,8 @@ export default function Register() {
     <AuthLayout title="Đăng ký">
       <form noValidate className="flex flex-col gap-md" onSubmit={handleSubmit(onSubmit)}>
         {showGenericError && (
-          <p role="alert" className="m-0 rounded-md bg-muted p-md text-sm text-destructive-strong">
+          <p role="alert" className="m-0 flex items-start gap-sm rounded-lg border border-destructive/40 bg-destructive-soft p-md text-sm text-destructive-strong">
+            <CircleAlert aria-hidden="true" className="mt-[0.1rem] size-4 shrink-0" />
             Không đăng ký được. Vui lòng thử lại.
           </p>
         )}
@@ -57,13 +59,13 @@ export default function Register() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" loading={signUp.isPending}>
+        <Button type="submit" className="mt-sm w-full" loading={signUp.isPending}>
           {signUp.isPending ? 'Đang tạo tài khoản…' : 'Tạo tài khoản'}
         </Button>
       </form>
-      <p className="mb-0 mt-lg text-sm text-muted-foreground">
+      <p className="mb-0 mt-md text-center text-sm text-muted-foreground">
         Đã có tài khoản?{' '}
-        <Link to="/login" className="font-semibold text-primary-strong underline">
+        <Link to="/login" className="inline-flex min-h-touch items-center font-semibold text-primary-strong underline decoration-primary-strong/40 underline-offset-4 hover:decoration-primary-strong">
           Đăng nhập
         </Link>
       </p>

@@ -2,6 +2,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { loginSchema, type LoginInput } from '@glowshelf/shared';
+import { CircleAlert } from 'lucide-react';
 import { Button } from '../components/Button';
 import { Field } from '../components/Field';
 import { AuthLayout, safeNext } from '../components/AuthLayout';
@@ -37,7 +38,8 @@ export default function Login() {
         onSubmit={handleSubmit((values) => login.mutate(values, { onSuccess: () => navigate(next, { replace: true }) }))}
       >
         {serverError && (
-          <p role="alert" className="m-0 rounded-md bg-muted p-md text-sm text-destructive-strong">
+          <p role="alert" className="m-0 flex items-start gap-sm rounded-lg border border-destructive/40 bg-destructive-soft p-md text-sm text-destructive-strong">
+            <CircleAlert aria-hidden="true" className="mt-[0.1rem] size-4 shrink-0" />
             {serverError}
           </p>
         )}
@@ -56,13 +58,13 @@ export default function Login() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <Button type="submit" loading={login.isPending}>
+        <Button type="submit" className="mt-sm w-full" loading={login.isPending}>
           {login.isPending ? 'Đang đăng nhập…' : 'Đăng nhập'}
         </Button>
       </form>
-      <p className="mb-0 mt-lg text-sm text-muted-foreground">
+      <p className="mb-0 mt-md text-center text-sm text-muted-foreground">
         Chưa có tài khoản?{' '}
-        <Link to="/register" className="font-semibold text-primary-strong underline">
+        <Link to="/register" className="inline-flex min-h-touch items-center font-semibold text-primary-strong underline decoration-primary-strong/40 underline-offset-4 hover:decoration-primary-strong">
           Đăng ký
         </Link>
       </p>

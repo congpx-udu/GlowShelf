@@ -1,17 +1,17 @@
 import { lazy, Suspense, useState } from 'react';
-import { PackageOpen } from 'lucide-react';
+import { BottleArt } from './BottleArt';
 import { SceneErrorBoundary } from './SceneErrorBoundary';
 import { useCanRender3D } from '../three/useCanRender3D';
 
 const MiniBottle = lazy(() => import('../three/MiniBottle'));
 
-/** Hình cho tủ đồ trống: chai serum 3D nhỏ; icon tĩnh cùng kích thước khi đang tải / không có WebGL. */
+/** Hình cho tủ đồ trống: chai serum 3D nhỏ; hình chai tĩnh cùng kích thước khi đang tải / không có WebGL. */
 export function EmptyShelfArt() {
   const { enabled, dpr, animate } = useCanRender3D();
   const [ready, setReady] = useState(false);
 
   return (
-    <div className="relative size-24 overflow-hidden rounded-lg">
+    <div className="relative size-28 overflow-hidden rounded-2xl">
       {enabled && (
         <SceneErrorBoundary>
           <Suspense fallback={null}>
@@ -20,8 +20,8 @@ export function EmptyShelfArt() {
         </SceneErrorBoundary>
       )}
       {!ready && (
-        <div className="absolute inset-0 grid place-items-center bg-card">
-          <PackageOpen aria-hidden="true" className="size-12 text-muted-foreground" />
+        <div className="absolute inset-0" aria-hidden="true">
+          <BottleArt label="" />
         </div>
       )}
     </div>

@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { z } from 'zod';
-import { ArrowLeft, Check, CircleCheck, Link2 } from 'lucide-react';
+import { ArrowLeft, Check, CircleAlert, CircleCheck, Link2 } from 'lucide-react';
 import {
   CATEGORIES,
   InvalidUrlError,
@@ -14,8 +14,8 @@ import {
   type Platform,
   type ProductStatus,
 } from '@glowshelf/shared';
-import { Button } from '../components/Button';
-import { Field } from '../components/Field';
+import { Button, buttonClass } from '../components/Button';
+import { Field, FieldError, controlClass } from '../components/Field';
 import { api, ApiError } from '../lib/api';
 import { CATEGORY_LABELS, PLATFORM_LABELS, STATUS_LABELS } from '../lib/labels';
 import { useProduct, useUpdateProduct } from '../lib/queries';
@@ -46,6 +46,8 @@ const formSchema = z.object({
   status: z.enum(PRODUCT_STATUSES),
   imageUrl: z.string().trim().refine((v) => v === '' || URL.canParse(v), 'Link ảnh không hợp lệ'),
   notes: z.string().max(2000, 'Ghi chú tối đa 2000 ký tự'),
+  // Hạn sử dụng: ngày YYYY-MM-DD từ ô date (rỗng = không có); hiện trên lịch sale.
+  expiryAt: z.string().refine((v) => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v), 'Ngày không hợp lệ'),
   targetPrice: moneyField,
   manualPrice: moneyField,
   alertOnAnyDrop: z.boolean(),
@@ -53,23 +55,17 @@ const formSchema = z.object({
 type FormValues = z.infer<typeof formSchema>;
 
 const STEPS = ['Link', 'Thông tin', 'Theo dõi giá'] as const;
-const STEP_FIELDS: (keyof FormValues)[][] = [['url'], ['name', 'brand', 'category', 'status', 'imageUrl', 'notes'], ['targetPrice', 'manualPrice']];
+const STEP_FIELDS: (keyof FormValues)[][] = [['url'], ['name', 'brand', 'category', 'status', 'imageUrl', 'expiryAt', 'notes'], ['targetPrice', 'manualPrice']];
 
-const controlClass =
-  'rounded-md border bg-card px-md py-sm text-base text-foreground border-border-strong';
 
 function LabeledControl({ label, error, htmlFor, children }: { label: string; error?: string; htmlFor: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-xs">
-      <label htmlFor={htmlFor} className="text-sm font-medium text-foreground">
+      <label htmlFor={htmlFor} className="text-sm font-semibold text-foreground">
         {label}
       </label>
       {children}
-      {error && (
-        <p className="text-sm text-destructive-strong" id={`${htmlFor}-error`}>
-          {error}
-        </p>
-      )}
+      {error && <FieldError id={`${htmlFor}-error`}>{error}</FieldError>}
     </div>
   );
 }
@@ -77,7 +73,7 @@ function LabeledControl({ label, error, htmlFor, children }: { label: string; er
 function Select({ label, error, id, children, ...rest }: SelectHTMLAttributes<HTMLSelectElement> & { label: string; error?: string; id: string }) {
   return (
     <LabeledControl label={label} error={error} htmlFor={id}>
-      <select id={id} {...rest} className={`min-h-touch ${controlClass}`}>
+      <select id={id} {...rest} className={`min-h-touch border-input ${controlClass}`}>
         {children}
       </select>
     </LabeledControl>
@@ -87,7 +83,7 @@ function Select({ label, error, id, children, ...rest }: SelectHTMLAttributes<HT
 function Textarea({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; error?: string; id: string }) {
   return (
     <LabeledControl label={label} error={error} htmlFor={id}>
-      <textarea id={id} rows={4} {...rest} className={controlClass} />
+      <textarea id={id} rows={4} {...rest} className={`border-input ${controlClass}`} />
     </LabeledControl>
   );
 }
@@ -95,16 +91,25 @@ function Textarea({ label, error, id, ...rest }: TextareaHTMLAttributes<HTMLText
 function Stepper({ steps, current }: { steps: readonly string[]; current: number }) {
   return (
     <nav aria-label="Các bước">
-      <p className="m-0 mb-sm text-sm text-muted-foreground">
+      <p className="m-0 mb-sm text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
         Bước {current + 1}/{steps.length}
       </p>
       <ol className="m-0 flex list-none gap-sm p-0">
         {steps.map((s, i) => (
-          <li key={s} aria-current={i === current ? 'step' : undefined} className="flex-1">
-            <div className={`h-1 rounded-full ${i <= current ? 'bg-primary' : 'bg-border'}`} />
-            <span className={`mt-xs flex items-center gap-xs text-sm ${i === current ? 'font-semibold text-primary-strong' : 'text-muted-foreground'}`}>
-              {i < current && <Check aria-hidden="true" className="size-4" />}
-              {s}
+          <li key={s} aria-current={i === current ? 'step' : undefined} className="flex min-w-0 flex-1 flex-col gap-sm">
+            <div className={`h-1 rounded-full transition-colors duration-300 ${i <= current ? 'bg-primary' : 'bg-border-strong'}`} />
+            <span
+              className={`flex min-w-0 items-center gap-xs text-sm ${i === current ? 'font-semibold text-foreground' : i < current ? 'text-primary-strong' : 'text-muted-foreground'}`}
+            >
+              <span
+                aria-hidden="true"
+                className={`grid size-6 shrink-0 place-items-center rounded-full text-xs font-bold ${
+                  i < current ? 'bg-primary-soft text-primary-strong' : i === current ? 'bg-primary text-on-primary' : 'border border-border-strong text-muted-foreground'
+                }`}
+              >
+                {i < current ? <Check className="size-3.5" strokeWidth={3} /> : i + 1}
+              </span>
+              <span className="truncate">{s}</span>
             </span>
           </li>
         ))}
@@ -120,6 +125,7 @@ const toValues = (p: ProductDTO): Partial<FormValues> => ({
   status: p.status,
   imageUrl: p.imageUrl ?? '',
   notes: p.notes ?? '',
+  expiryAt: p.expiryAt?.slice(0, 10) ?? '',
 });
 
 export default function ProductForm() {
@@ -151,6 +157,7 @@ export default function ProductForm() {
       status: 'muon-mua' satisfies ProductStatus,
       imageUrl: '',
       notes: '',
+      expiryAt: '',
       targetPrice: '',
       manualPrice: '',
       alertOnAnyDrop: true,
@@ -175,6 +182,7 @@ export default function ProductForm() {
         ...(v.brand.trim() && { brand: v.brand.trim() }),
         ...(v.imageUrl.trim() && { imageUrl: v.imageUrl.trim() }),
         ...(v.notes.trim() && { notes: v.notes.trim() }),
+        ...(v.expiryAt && { expiryAt: v.expiryAt }),
       };
       // Giữ id sản phẩm đã tạo: nếu POST link lỗi, bấm thử lại chỉ POST lại link (không tạo trùng sản phẩm).
       if (!createdId.current) {
@@ -214,6 +222,7 @@ export default function ProductForm() {
           status: v.status,
           imageUrl: v.imageUrl.trim() || null,
           notes: v.notes.trim() || null,
+          expiryAt: v.expiryAt || null,
         });
         navigate(`/sp/${id}`);
       } else {
@@ -233,16 +242,23 @@ export default function ProductForm() {
 
   if (editing && product.isPending) {
     return (
-      <p role="status" className="text-muted-foreground">
-        Đang tải…
-      </p>
+      <div role="status" aria-label="Đang tải" className="mx-auto flex max-w-xl flex-col gap-md">
+        <div className="h-10 w-1/2 animate-pulse rounded-full bg-muted" />
+        <div className="h-80 animate-pulse rounded-2xl bg-muted" />
+      </div>
     );
   }
   if (editing && product.isError) {
     return (
-      <p role="alert" className="text-destructive-strong">
-        Không tìm thấy sản phẩm.
-      </p>
+      <div role="alert" className="mx-auto flex max-w-xl flex-col items-start gap-md rounded-xl border border-destructive/40 bg-destructive-soft p-lg">
+        <p className="m-0 flex items-center gap-sm text-destructive-strong">
+          <CircleAlert aria-hidden="true" className="size-5 shrink-0" />
+          Không tìm thấy sản phẩm.
+        </p>
+        <Link to="/tu-do" className={buttonClass('secondary')}>
+          Về tủ đồ
+        </Link>
+      </div>
     );
   }
 
@@ -256,18 +272,18 @@ export default function ProductForm() {
         <Link
           to={editing ? `/sp/${id}` : '/tu-do'}
           aria-label="Quay lại"
-          className="flex size-touch items-center justify-center rounded-md text-muted-foreground hover:bg-muted"
+          className="flex size-touch shrink-0 items-center justify-center rounded-full border border-border-strong text-foreground transition-colors duration-200 hover:bg-muted"
         >
-          <ArrowLeft aria-hidden="true" className="size-6" />
+          <ArrowLeft aria-hidden="true" className="size-5" />
         </Link>
-        <h1 className="m-0 text-3xl font-semibold text-foreground">{editing ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}</h1>
+        <h1 className="m-0 text-4xl text-foreground">{editing ? 'Sửa sản phẩm' : 'Thêm sản phẩm'}</h1>
       </header>
 
       <Stepper steps={steps} current={editing ? 0 : step} />
 
       <form
         noValidate
-        className="flex flex-col gap-md"
+        className="flex flex-col gap-md rounded-2xl border border-border bg-card p-lg sm:p-xl"
         onSubmit={(e) => {
           e.preventDefault();
           if (step < lastStep) void goNext();
@@ -275,7 +291,8 @@ export default function ProductForm() {
         }}
       >
         {submitError && (
-          <p role="alert" className="m-0 rounded-md bg-muted p-md text-sm text-destructive-strong">
+          <p role="alert" className="m-0 flex items-start gap-sm rounded-lg border border-destructive/40 bg-destructive-soft p-md text-sm text-destructive-strong">
+            <CircleAlert aria-hidden="true" className="mt-[0.1rem] size-4 shrink-0" />
             {submitError}
           </p>
         )}
@@ -292,8 +309,8 @@ export default function ProductForm() {
               {...register('url')}
             />
             {platform && (
-              <p role="status" className="m-0 flex items-center gap-sm text-sm text-muted-foreground">
-                <CircleCheck aria-hidden="true" className="size-5 text-primary-strong" />
+              <p role="status" className="m-0 flex items-center gap-sm rounded-lg bg-primary-soft px-md py-sm text-sm text-muted-foreground">
+                <CircleCheck aria-hidden="true" className="size-5 shrink-0 text-primary-strong" />
                 Đã nhận diện sàn: <strong className="text-foreground">{PLATFORM_LABELS[platform]}</strong>
               </p>
             )}
@@ -332,6 +349,7 @@ export default function ProductForm() {
               error={errors.imageUrl?.message}
               {...register('imageUrl')}
             />
+            <Field label="Hạn sử dụng (không bắt buộc)" type="date" hint="Hiện trên lịch sale để bạn dùng kịp." error={errors.expiryAt?.message} {...register('expiryAt')} />
             <Textarea id="field-notes" label="Ghi chú (không bắt buộc)" error={errors.notes?.message} {...register('notes')} />
           </>
         )}
@@ -356,19 +374,19 @@ export default function ProductForm() {
                   {...register('manualPrice')}
                 />
                 <label className="flex min-h-touch items-center gap-sm text-foreground">
-                  <input type="checkbox" className="size-5 accent-primary" {...register('alertOnAnyDrop')} />
+                  <input type="checkbox" className="size-5 shrink-0 accent-primary" {...register('alertOnAnyDrop')} />
                   Báo cho tôi mỗi khi giá giảm
                 </label>
               </>
             ) : (
-              <p className="m-0 rounded-md bg-muted p-md text-muted-foreground">
+              <p className="m-0 rounded-lg bg-muted p-md text-muted-foreground">
                 Sản phẩm này chưa có link nên chưa theo dõi giá. Bạn có thể lưu vào tủ và thêm link sau.
               </p>
             )}
           </>
         )}
 
-        <div className="mt-md flex justify-between gap-sm">
+        <div className="mt-sm flex justify-between gap-sm border-t border-border pt-lg">
           {step > 0 && !editing ? (
             <Button variant="secondary" onClick={() => setStep((s) => s - 1)}>
               Quay lại
@@ -377,9 +395,11 @@ export default function ProductForm() {
             <span />
           )}
           {step < lastStep ? (
-            <Button onClick={() => void goNext()}>{step === 0 && !trimmed ? 'Bỏ qua' : 'Tiếp tục'}</Button>
+            // key riêng: nếu React dùng lại cùng thẻ <button>, nó thành type="submit" ngay trong lúc click
+            // (setStep chạy trước hành vi mặc định) và form bị gửi luôn ở bước 2.
+            <Button key="next" onClick={() => void goNext()}>{step === 0 && !trimmed ? 'Bỏ qua' : 'Tiếp tục'}</Button>
           ) : (
-            <Button type="submit" loading={saving}>
+            <Button key="submit" type="submit" loading={saving}>
               {saving ? 'Đang lưu…' : editing ? 'Lưu thay đổi' : 'Lưu vào tủ'}
             </Button>
           )}
