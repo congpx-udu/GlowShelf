@@ -38,7 +38,8 @@ Workspaces hiện có: `shared`, `server`, `web`. Task sau thêm `worker` vào `
 | Điểm vào Vercel Functions | `api/[...route].ts` |
 | Bot giá (rules, sources, notify, run) | `worker/src/` |
 | Giao diện React (pages, components, lib, three, styles) | `web/src/` |
-| Service worker (push) | `web/src/sw.ts` |
+| Service worker (precache + push, `injectManifest` qua vite-plugin-pwa; có `tsconfig.sw.json` riêng với lib WebWorker) | `web/src/sw.ts` |
+| Icon PWA (sinh bằng `npm run gen:icons -w web`) | `web/public/icons/` |
 | Token CSS dùng trong web | `web/src/styles/tokens.css` (sinh từ design system) |
 | Design system chuẩn | `design-system/glowshelf/MASTER.md`, `tokens.css`, `tokens.json` |
 | Skill thiết kế | `.claude/skills/ui-ux-pro-max/` |
@@ -83,7 +84,7 @@ Cấu trúc thư mục tổng quát: xem `README.md`. Thư mục chưa tồn t�
 - Màu/font/spacing chỉ lấy từ token CSS (`web/src/styles/tokens.css`, sinh từ `design-system/glowshelf/tokens.css`); không viết hex thô trong component.
 - Design system: hồng `#EC4899` / tím `#8B5CF6` trên nền `#FDF2F8`, chữ `#831843`, font Playfair Display (heading) + Inter (body). Chi tiết ở `design-system/glowshelf/MASTER.md`.
 - Màu chữ/link hồng dùng `--color-primary-strong` (`#BE185D`, 5.53:1 trên nền, 6.04:1 trên card). `--color-primary` (`#EC4899`, chỉ ~3.2-3.5:1 trên nền sáng) chỉ dùng cho nền nút (chữ `--color-on-primary`), viền, trang trí lớn; không dùng làm màu chữ. Chữ lỗi dùng `--color-destructive-strong`. MASTER.md cấm dark mode.
-- Web (`web/src`): `lib/` (api, queries, types), `components/` (AppShell, BottomNav, Sidebar, Button, Field...), `pages/`, `styles/tokens.css` (token) + `styles/index.css` (`@theme inline` ánh xạ token sang utility Tailwind: `bg-primary`, `p-md`, `min-h-touch`, `shadow-md`...). Hook dữ liệu ở `lib/queries.ts` (TanStack Query), mutation ghi xong phải invalidate key liên quan. Thông báo validate tiếng Việt cấu hình ở `lib/zodVi.ts`.
+- Web (`web/src`): `lib/` (api, queries, types), `components/` (AppShell, BottomNav, Sidebar, Button, Field...), `pages/`, `styles/tokens.css` (token) + `styles/index.css` (`@theme inline` ánh xạ token sang utility Tailwind: `bg-primary`, `p-md`, `min-h-touch`, `shadow-md`...). Hook dữ liệu ở `lib/queries.ts` (TanStack Query), mutation ghi xong phải invalidate key liên quan. Thông báo validate tiếng Việt cấu hình ở `lib/zodVi.ts`. Nhãn enum tiếng Việt ở `lib/labels.ts`; `lib/push.ts` (`enablePush`, iOS cần cài PWA, đọc `VITE_VAPID_PUBLIC_KEY`); `lib/sale.ts` (badge sale, ngày VN). Trang nặng (form, chi tiết/Recharts, lịch, cài đặt) lazy theo route. 401 ở query hoặc mutation đều đặt `me = null` (xem `createQueryClient`). Badge "Đang sale −x%" chỉ hiện % khi DTO có `discountPct`/`originalPrice` (API hiện chưa trả), còn lại hiện "Đang sale".
 - Chạy script skill từ gốc repo: `python -I ".claude/skills/ui-ux-pro-max/scripts/search.py" "<query>" ...`.
 
 ## Server (Task 3)

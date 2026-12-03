@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes } from 'react';
+import type { ButtonHTMLAttributes, Ref } from 'react';
 import { Loader2 } from 'lucide-react';
 
 type Variant = 'primary' | 'secondary' | 'ghost';
@@ -12,6 +12,7 @@ const variants: Record<Variant, string> = {
 type Props = ButtonHTMLAttributes<HTMLButtonElement> & {
   variant?: Variant;
   loading?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 };
 
 export function Button({ variant = 'primary', loading = false, disabled, className = '', children, ...rest }: Props) {

@@ -93,6 +93,32 @@ describe('products routes', () => {
     expect(list.products[0].onSale).toBe(true);
   });
 
+  it('exposes originalPrice and discountPct from the latest snapshot (list and detail)', async () => {
+    const cookie = await registerAndLogin(app);
+    const { product } = await jsonOf(await call(cookie, 'POST', '/api/products', base));
+    const { link } = await jsonOf(
+      await call(cookie, 'POST', `/api/products/${product._id}/links`, { url: 'https://shopee.vn/x-i.1.2', manualPrice: 70000 }),
+    );
+    await PriceSnapshot.create({ linkId: link._id, price: 70000, originalPrice: 100000, checkedAt: new Date(Date.now() + 1000) });
+    const list = await jsonOf(await call(cookie, 'GET', '/api/products'));
+    expect(list.products[0].links[0]).toMatchObject({ originalPrice: 100000, discountPct: 30 });
+    expect(list.products[0].onSale).toBe(true);
+    const detail = await jsonOf(await call(cookie, 'GET', `/api/products/${product._id}`));
+    expect(detail.product.links[0]).toMatchObject({ originalPrice: 100000, discountPct: 30 });
+    expect(detail.product.onSale).toBe(true);
+  });
+
+  it('PATCH with null clears optional fields', async () => {
+    const cookie = await registerAndLogin(app);
+    const { product } = await jsonOf(await call(cookie, 'POST', '/api/products', { ...base, notes: 'hello' }));
+    const res = await call(cookie, 'PATCH', `/api/products/${product._id}`, { notes: null, brand: null, name: 'Mới' });
+    expect(res.status).toBe(200);
+    const got = (await jsonOf(await call(cookie, 'GET', `/api/products/${product._id}`))).product;
+    expect(got.notes).toBeUndefined();
+    expect(got.brand).toBeUndefined();
+    expect(got.name).toBe('Mới');
+  });
+
   it('cross-user access returns 404', async () => {
     const a = await registerAndLogin(app);
     const b = await registerAndLogin(app);

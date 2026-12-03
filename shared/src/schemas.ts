@@ -30,6 +30,18 @@ export const productInputSchema = z.object({
 });
 export type ProductInput = z.infer<typeof productInputSchema>;
 
+/** PATCH: mọi trường tuỳ chọn; trường tuỳ chọn nhận null để xoá giá trị. */
+export const productPatchSchema = productInputSchema.partial().extend({
+  brand: productInputSchema.shape.brand.nullable(),
+  imageUrl: productInputSchema.shape.imageUrl.nullable(),
+  rating: productInputSchema.shape.rating.nullable(),
+  notes: productInputSchema.shape.notes.nullable(),
+  openedAt: productInputSchema.shape.openedAt.nullable(),
+  expiryAt: productInputSchema.shape.expiryAt.nullable(),
+  tags: productInputSchema.shape.tags.nullable(),
+});
+export type ProductPatch = z.infer<typeof productPatchSchema>;
+
 export const linkInputSchema = z.object({
   url: z.string().url(),
   targetPrice: z.number().int().positive().optional(),
