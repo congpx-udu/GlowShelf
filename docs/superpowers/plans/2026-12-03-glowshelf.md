@@ -72,7 +72,6 @@ worker/src/
   rules.ts          evaluatePrice(), shouldNotify(), inQuietHours()
   sources/shopeeAffiliate.ts   signShopeeRequest(), fetchShopeePrice()
   sources/tiktok.ts            extractTiktokPrice(html), fetchTiktokPrice()
-  notify/telegram.ts           sendTelegram()
   notify/webpush.ts            sendPushToUser()
   run.ts            runBot({ dryRun }) — orchestration, CLI entry
 
@@ -179,7 +178,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
   - `createApp(): Hono` — mọi route nằm dưới `/api`; lỗi Zod → 400 `{ error: 'validation', issues }`; lỗi khác → 500 `{ error: 'internal' }`.
   - `connectDb(uri?: string): Promise<typeof mongoose>` (cache trên `globalThis`).
   - `signSession(userId: string): Promise<string>`, `verifySession(token: string): Promise<{ userId: string } | null>`, middleware `requireUser` đặt `c.var.userId`, không có/sai cookie → 401 `{ error: 'unauthorized' }`.
-  - Models theo spec (mục "Dữ liệu"), cộng: `User.settings` theo `settingsSchema` với mặc định ở Global Constraints; `User.telegramLinkToken` (unique sparse); `ProductLink` có `manualPrice?`, `resolvedUrl?`, `productId` (TikTok) và index `{userId:1}`, `{trackStatus:1}`; `PriceSnapshot` index TTL `checkedAt` 180 ngày (`expireAfterSeconds: 15552000`); `Notification {userId, linkId?, type, price?, eventDate?, sentAt}`; `PushSubscription.endpoint` unique.
+  - Models theo spec (mục "Dữ liệu"), cộng: `User.settings` theo `settingsSchema` với mặc định ở Global Constraints; `User.telegramLinkToken` (unique sparse); `ProductLink` có `tracking: boolean` (mặc định true), `manualPrice?`, `resolvedUrl?`, `productId` (TikTok) và index `{userId:1}`, `{trackStatus:1}`; `PriceSnapshot` index TTL `checkedAt` 180 ngày (`expireAfterSeconds: 15552000`); `Notification {userId, linkId?, type, price?, eventDate?, sentAt}`; `PushSubscription.endpoint` unique.
   - Routes: `POST /api/auth/register` → 201 `{ user: {id,email,name} }` + set cookie; email trùng → 409 `{ error: 'email-taken' }`. `POST /api/auth/login` → 200 + cookie; sai → 401 `{ error: 'invalid-credentials' }`. `POST /api/auth/logout` → 204, xoá cookie. `GET /api/auth/me` → 200 `{ user }` hoặc 401.
   - Test helpers: `startMemoryDb(): Promise<() => Promise<void>>`, `registerAndLogin(app, email?): Promise<string /* cookie header */>`.
   - `api/[...route].ts`: `import { handle } from '@hono/node-server/vercel'; export default handle(createApp())` + `export const config = { api: { bodyParser: false } }` (kiểm tra lại với tài liệu Hono-on-Vercel hiện hành lúc implement).
@@ -234,7 +233,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
 ### Task 5: server — lịch sale, cài đặt, push subscribe, Telegram
 
 **Files:**
-- Create: `server/src/routes/calendar.ts`, `settings.ts`, `push.ts`, `telegram.ts`
+- Create: `server/src/routes/calendar.ts`, `settings.ts`, `push.ts`, `telegram.ts`, `server/src/lib/telegram.ts` (sender thật: `sendTelegram(chatId: string | number, msg: { text: string; photoUrl?: string; buttonUrl?: string }, token = process.env.TELEGRAM_BOT_TOKEN): Promise<void>` — `sendPhoto` khi có ảnh, ngược lại `sendMessage`; nút inline "Mua ngay" khi có `buttonUrl`; là giá trị mặc định của dep `sendTelegram`; worker ở Task 9 import lại hàm này, không viết bản thứ hai)
 - Modify: `server/src/app.ts`
 - Test: `server/src/routes/calendar.test.ts`, `settings.test.ts`, `telegram.test.ts`
 
@@ -327,7 +326,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
 ### Task 9: worker — luật báo giá, nguồn giá, gửi thông báo, cron
 
 **Files:**
-- Create: `worker/package.json`, `worker/src/rules.ts`, `sources/shopeeAffiliate.ts`, `sources/tiktok.ts`, `notify/telegram.ts`, `notify/webpush.ts`, `run.ts`, `.github/workflows/price-bot.yml`
+- Create: `worker/package.json`, `worker/src/rules.ts`, `sources/shopeeAffiliate.ts`, `sources/tiktok.ts`, `notify/webpush.ts`, `run.ts`, `.github/workflows/price-bot.yml`
 - Modify: `server/package.json` (export models + `connectDb` qua `@glowshelf/server/models` cho worker dùng lại)
 - Test: `worker/src/rules.test.ts`, `sources/shopeeAffiliate.test.ts`, `sources/tiktok.test.ts`, `notify/webpush.test.ts`, `run.test.ts`, fixtures `worker/src/sources/__fixtures__/tiktok-ok.html`, `tiktok-captcha.html`
 
@@ -340,7 +339,7 @@ expect(upcomingSaleEvents('2026-12-30', 5).map(e => e.date)).toContain('2027-01-
   - `signShopeeRequest(appId: string, secret: string, timestamp: number, payload: string): string` → header `Authorization: SHA256 Credential={appId}, Timestamp={timestamp}, Signature={sha256hex(appId+timestamp+payload+secret)}`.
   - `fetchShopeePrice(ref: { shopId: string; itemId: string }, cfg, fetchImpl = fetch): Promise<PriceResult>` — POST `https://open-api.affiliate.shopee.vn/graphql` query `productOfferV2(shopId, itemId)` lấy `priceMin, priceMax, priceDiscountRate, productName, imageUrl, offerLink` (đối chiếu lại tài liệu Shopee Affiliate Open API lúc implement). `type PriceResult = { ok: true; price: number; originalPrice?: number; discountPct?: number; affiliateUrl?: string } | { ok: false; reason: 'blocked' | 'not-found' | 'error' | 'not-configured' }`. Thiếu env → `not-configured`.
   - `extractTiktokPrice(html: string): PriceResult` (JSON-LD `offers.price`/`lowPrice` → fallback JSON nhúng có `"sale_price"`/`"real_price"`; trang có dấu hiệu captcha/verify → `blocked`); `fetchTiktokPrice(url): Promise<PriceResult>` dùng Playwright chromium headless, UA mobile, timeout 25s, gọi `extractTiktokPrice(await page.content())`.
-  - `sendTelegram(chatId: string | number, msg: { text: string; photoUrl?: string; buttonUrl?: string }, token = env): Promise<void>` (nút inline "Mua ngay").
+  - Gửi Telegram: import `sendTelegram` từ `@glowshelf/server` (đã có ở Task 5), không tạo file sender mới.
   - `sendPushToUser(userId: string, payload: { title; body; url; image? }, deps?): Promise<{ sent: number; removed: number }>` — lỗi `statusCode` 404/410 → xoá subscription; lỗi khác ghi log và đi tiếp.
   - `runBot(opts: { dryRun: boolean; now?: Date; deps?: Partial<BotDeps> }): Promise<BotReport>` — cho mỗi link `tracking` có platform hỗ trợ: lấy giá (Shopee tuần tự cách 1s, TikTok tối đa 2 song song); `ok` → ghi snapshot, cập nhật `lastPrice/lowestPrice/lastCheckedAt/trackStatus='ok'`, chạy `evaluatePrice`; không `ok` → chỉ cập nhật `trackStatus` (`blocked` / `unsupported` khi `not-configured`), **không ghi snapshot, không báo**. Sau đó, sự kiện sale **ngày mai** → mỗi user có link `muon-mua` hoặc có targetPrice nhận 1 tin `sale-event` (dedupe theo `eventDate`). Bỏ gửi trong giờ im lặng (không ghi Notification để lượt sau gửi). `dryRun` → không ghi DB và không gửi, chỉ in report. CLI: `node --import tsx worker/src/run.ts [--dry-run]`.
   - Nội dung tin (tiếng Việt, không emoji) — target-hit: `"Chạm giá mục tiêu: {tên} còn {formatVnd(price)} (mục tiêu {formatVnd(target)})"`; price-drop: `"Giảm giá: {tên} còn {giá}, thấp hơn {x}% so với 30 ngày qua"`; sale-event: `"Ngày mai là {tên sự kiện} — {n} món trong danh sách muốn mua của bạn"`.
